@@ -1,0 +1,41 @@
+@model RecordsPage
+@{ ViewData["Title"] = "Рекорды"; }
+<div class="page-heading"><h1>Рекорды</h1></div>
+<form class="panel filters" asp-action="Records" method="get">
+    <label>Дисциплина
+        <select name="disciplineId">
+            <option value="0">Все дисциплины</option>
+            @foreach (var discipline in Model.Disciplines)
+            {
+                <option value="@discipline.Id" selected="@(discipline.Id == Model.DisciplineId)">@discipline.Name (@discipline.Sport.Name)</option>
+            }
+        </select>
+    </label>
+    <label>Показать
+        <select name="currentOnly">
+            <option value="true" selected="@Model.CurrentOnly">Действующие рекорды</option>
+            <option value="false" selected="@(!Model.CurrentOnly)">Вся история рекордов</option>
+        </select>
+    </label>
+    <button type="submit">Показать</button>
+</form>
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty">Рекордов по выбранным условиям пока нет.</div>
+}
+else
+{
+    <div class="table-wrap">
+    <table><thead><tr><th>Дата</th><th>Дисциплина</th><th>Спортсмен</th><th>Результат</th><th>Статус</th></tr></thead>
+    <tbody>
+    @foreach (var record in Model.Rows)
+    {
+        <tr><td>@record.Date.ToString("dd.MM.yyyy")</td>
+            <td>@record.SportResult.DisciplineName <small>@record.SportResult.SportName</small></td>
+            <td>@record.SportResult.AthleteName</td><td class="numeric">@record.Value.ToString("0.######") @record.SportResult.Unit</td>
+            <td><span class="status @(record.Current ? "positive" : "")">@(record.Current ? "Действующий" : "Побит")</span></td>
+        </tr>
+    }
+    </tbody></table>
+    </div>
+}

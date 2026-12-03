@@ -1,0 +1,74 @@
+@model ResultsPage
+@{
+    ViewData["Title"] = Model.IsCoach ? "Результаты спортсменов" : "Мои результаты";
+    var filter = Model.Filter;
+}
+<div class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+    @if (Model.IsCoach)
+    {
+        <a class="button" asp-action="Create">Внести результат</a>
+    }
+</div>
+<form class="panel filters" method="get" asp-action="Index">
+    @if (Model.IsCoach)
+    {
+        <label>Спортсмен
+            <select name="AthleteId">
+                <option value="0">Все спортсмены</option>
+                @foreach (var athlete in Model.Athletes)
+                {
+                    <option value="@athlete.Id" selected="@(athlete.Id == filter.AthleteId)">@athlete.FullName</option>
+                }
+            </select>
+        </label>
+    }
+    <label>Вид спорта
+        <select name="SportId">
+            <option value="0">Все виды</option>
+            @foreach (var sport in Model.Sports)
+            {
+                <option value="@sport.Id" selected="@(sport.Id == filter.SportId)">@sport.Name</option>
+            }
+        </select>
+    </label>
+    @if (Model.IsCoach)
+    {
+        <label>Дисциплина
+            <select name="DisciplineId">
+                <option value="0">Все дисциплины</option>
+                @foreach (var discipline in Model.Disciplines)
+                {
+                    <option value="@discipline.Id" selected="@(discipline.Id == filter.DisciplineId)">@discipline.Name (@discipline.Sport.Name)</option>
+                }
+            </select>
+        </label>
+    }
+    <label>Дата с <input type="date" name="From" value="@filter.From?.ToString("yyyy-MM-dd")" /></label>
+    <label>Дата по <input type="date" name="To" value="@filter.To?.ToString("yyyy-MM-dd")" /></label>
+    <button type="submit">Показать</button>
+    <a class="quiet" asp-action="Index">Сбросить</a>
+    <div asp-validation-summary="All"></div>
+</form>
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty">@(Model.IsCoach && Model.Athletes.Count == 0 ? "Нет доступных спортсменов." : "Результаты по выбранным условиям отсутствуют.")</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Дисциплина</th><th>Соревнование</th><th>Результат</th><th>Статус</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr>
+                <td>@row.Date.ToString("dd.MM.yyyy")</td><td>@row.AthleteName</td>
+                <td>@row.DisciplineName <small>@row.SportName</small></td>
+                <td>@row.CompetitionName <small>@row.Venue</small></td>
+                <td class="numeric">@row.Value.ToString("0.######") @row.Unit</td>
+                <td><span class="status @(row.Record?.Current == true ? "positive" : "")">@row.Status</span></td>
+            </tr>
+        }
+        </tbody></table>
+    </div>
+}

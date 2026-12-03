@@ -1,0 +1,72 @@
+@model ResultEditor
+@{
+    ViewData["Title"] = "Новый результат";
+    var input = Model.Input;
+}
+<a class="back" asp-action="Index">← Результаты</a>
+<div class="page-heading"><h1>Внести результат</h1></div>
+@if (Model.Athletes.Count == 0 || Model.Disciplines.Count == 0)
+{
+    <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в ваших командах." : "Нет активных дисциплин.")</div>
+}
+else
+{
+    <form class="panel form-panel" asp-action="Create" method="post">
+        <div class="field">
+            <label for="AthleteId">Спортсмен</label>
+            <select id="AthleteId" name="AthleteId" required>
+                <option value="">Выберите спортсмена</option>
+                @foreach (var athlete in Model.Athletes)
+                {
+                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)">@athlete.FullName</option>
+                }
+            </select>
+            @Html.ValidationMessage("AthleteId")
+        </div>
+        <div class="field">
+            <label for="DisciplineId">Дисциплина</label>
+            <select id="DisciplineId" name="DisciplineId" required aria-describedby="discipline-details">
+                <option value="">Выберите дисциплину</option>
+                @foreach (var discipline in Model.Disciplines)
+                {
+                    <option value="@discipline.Id" selected="@(input.DisciplineId == discipline.Id)"
+                        data-unit="@discipline.Unit" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
+                }
+            </select>
+            <small id="discipline-details" aria-live="polite"></small>
+            @Html.ValidationMessage("DisciplineId")
+        </div>
+        <div class="field">
+            <label for="Value">Значение результата</label>
+            <input type="text" inputmode="decimal" id="Value" name="Value" value="@input.Value" maxlength="24" required />
+            @Html.ValidationMessage("Value")
+        </div>
+        <div class="field">
+            <label for="CompetitionId">Соревнование</label>
+            <select id="CompetitionId" name="CompetitionId">
+                <option value="0">Новое соревнование</option>
+                @foreach (var competition in Model.Competitions)
+                {
+                    <option value="@competition.Id" selected="@(input.CompetitionId == competition.Id)">@CatalogSection.Caption(competition)</option>
+                }
+            </select>
+            @Html.ValidationMessage("CompetitionId")
+        </div>
+        <fieldset id="new-competition">
+            <legend>Данные нового соревнования</legend>
+            <div class="field"><label for="CompetitionName">Название</label>
+                <input id="CompetitionName" name="CompetitionName" value="@input.CompetitionName" maxlength="120" />
+                @Html.ValidationMessage("CompetitionName")
+            </div>
+            <div class="field"><label for="CompetitionDate">Дата проведения</label>
+                <input id="CompetitionDate" name="CompetitionDate" type="date" value="@input.CompetitionDate?.ToString("yyyy-MM-dd")" />
+                @Html.ValidationMessage("CompetitionDate")
+            </div>
+            <div class="field"><label for="Venue">Место проведения</label>
+                <input id="Venue" name="Venue" value="@input.Venue" maxlength="160" />
+                @Html.ValidationMessage("Venue")
+            </div>
+        </fieldset>
+        <div class="form-actions"><button type="submit">Сохранить результат</button><a class="quiet" asp-action="Index">Отмена</a></div>
+    </form>
+}

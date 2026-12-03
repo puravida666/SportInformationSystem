@@ -1,0 +1,46 @@
+@{
+    var role = Context.Session.Role();
+}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — Спорт</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="topbar">
+    <nav class="shell nav" aria-label="Основное меню">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-mark" aria-hidden="true">С</span>Спорт</a>
+        <div class="nav-links">
+            @if (role == Workspace.Admin)
+            {
+                <a asp-controller="Catalog" asp-action="Index" asp-route-section="sports">Справочники</a>
+            }
+            @if (role is Workspace.Coach or Workspace.Athlete)
+            {
+                <a asp-controller="Results" asp-action="Index">@(role == Workspace.Athlete ? "Мои результаты" : "Результаты")</a>
+            }
+            @if (role == Workspace.Coach)
+            {
+                <a asp-controller="Results" asp-action="Create">Внести результат</a>
+            }
+            @if (role is Workspace.Admin or Workspace.Coach or Workspace.Athlete)
+            {
+                <a asp-controller="Results" asp-action="Records">Рекорды</a>
+            }
+        </div>
+        <a class="role-link" asp-controller="Home" asp-action="Index" title="Сменить роль">@Workspace.Label(role) <span aria-hidden="true">↗</span></a>
+    </nav>
+</header>
+<main class="shell main">
+    @if (TempData["Notice"] is string notice)
+    {
+        <div class="notice" role="status">@notice</div>
+    }
+    @RenderBody()
+</main>
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Выбор роли";
+    var coaches = (IReadOnlyList<Coach>)ViewBag.Coaches;
+    var athletes = (IReadOnlyList<Athlete>)ViewBag.Athletes;
+}
+<section class="hero">
+    <div><h1>Учёт спортивных достижений</h1><p>Выберите роль, чтобы открыть рабочее место.</p></div>
+    <div class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</section>
+<div class="role-grid">
+    <section class="panel role-card">
+        <h2>Администратор</h2>
+        <p>Справочники, составы команд и сведения об участниках.</p>
+        <form asp-action="Select" method="post">
+            <input type="hidden" name="role" value="@Workspace.Admin" />
+            <button type="submit">Открыть справочники</button>
+        </form>
+    </section>
+    <section class="panel role-card">
+        <h2>Тренер</h2>
+        <p>Внесение и просмотр результатов спортсменов своих команд.</p>
+        <form asp-action="Select" method="post">
+            <input type="hidden" name="role" value="@Workspace.Coach" />
+            <label for="coach">Выберите тренера</label>
+            <select id="coach" name="personId" required disabled="@(coaches.Count == 0)">
+                <option value="">@(coaches.Count > 0 ? "Тренер" : "В справочнике пока нет тренеров")</option>
+                @foreach (var person in coaches)
+                {
+                    <option value="@person.Id">@person.FullName — @person.BirthDate.ToString("dd.MM.yyyy")</option>
+                }
+            </select>
+            <button type="submit" disabled="@(coaches.Count == 0)">Открыть результаты</button>
+        </form>
+    </section>
+    <section class="panel role-card">
+        <h2>Спортсмен</h2>
+        <p>История собственных выступлений и рекордов.</p>
+        <form asp-action="Select" method="post">
+            <input type="hidden" name="role" value="@Workspace.Athlete" />
+            <label for="athlete">Выберите спортсмена</label>
+            <select id="athlete" name="personId" required disabled="@(athletes.Count == 0)">
+                <option value="">@(athletes.Count > 0 ? "Спортсмен" : "В справочнике пока нет спортсменов")</option>
+                @foreach (var person in athletes)
+                {
+                    <option value="@person.Id">@person.FullName — @person.BirthDate.ToString("dd.MM.yyyy")</option>
+                }
+            </select>
+            <button type="submit" disabled="@(athletes.Count == 0)">Открыть мою историю</button>
+        </form>
+    </section>
+</div>

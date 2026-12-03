@@ -1,0 +1,62 @@
+@model CatalogEditor
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Новая запись" : "Редактирование записи";
+}
+<a class="back" asp-action="Index" asp-route-section="@Model.Section.Key">← @Model.Section.Title</a>
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<form class="panel form-panel" method="post" asp-action="Save" asp-route-section="@Model.Section.Key" asp-route-id="@(Model.Id == 0 ? null : Model.Id)">
+    @if (Model.FixedDiscipline)
+    {
+        <p class="muted">У дисциплины есть результаты. Единица измерения, вид спорта и тип сравнения закреплены.</p>
+    }
+    @foreach (var field in Model.Section.Fields)
+    {
+        var values = Model.Values[field.Name];
+        var value = values.FirstOrDefault() ?? "";
+        var locked = Model.FixedDiscipline && field.Name != "Name";
+        if (field.Kind == "multi")
+        {
+            <fieldset>
+                <legend>@field.Label</legend>
+                @if (Model.Options[field.Name].Count == 0)
+                {
+                    <p class="muted">Добавьте активные записи в соответствующий справочник.</p>
+                }
+                @foreach (var item in Model.Options[field.Name])
+                {
+                    var itemId = item.Id.ToString();
+                    <label class="checkbox"><input type="checkbox" name="@field.Name" value="@itemId" checked="@values.Contains(itemId)" /> @CatalogSection.Caption(item) @(!item.Active ? "(неактивна)" : "")</label>
+                }
+                @Html.ValidationMessage(field.Name)
+            </fieldset>
+            continue;
+        }
+        <div class="field">
+            <label for="@field.Name">@field.Label</label>
+            @if (field.Kind == "direction")
+            {
+                <select id="@field.Name" name="@field.Name" disabled="@locked" required>
+                    <option value="">Выберите тип результата</option>
+                    <option value="true" selected="@(value == "true")">Меньше — лучше</option>
+                    <option value="false" selected="@(value == "false")">Больше — лучше</option>
+                </select>
+            }
+            else if (field.Kind == "select")
+            {
+                <select id="@field.Name" name="@field.Name" disabled="@locked" required>
+                    <option value="">Выберите запись</option>
+                    @foreach (var item in Model.Options[field.Name])
+                    {
+                        <option value="@item.Id" selected="@(item.Id.ToString() == value)">@CatalogSection.Caption(item) @(!item.Active ? "(неактивна)" : "")</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <input id="@field.Name" name="@field.Name" type="@field.Kind" value="@value" maxlength="@(field.Limit == 0 ? null : field.Limit)" required="@field.Required" disabled="@locked" />
+            }
+            @Html.ValidationMessage(field.Name)
+        </div>
+    }
+    <div class="form-actions"><button type="submit">Сохранить</button><a class="quiet" asp-action="Index" asp-route-section="@Model.Section.Key">Отмена</a></div>
+</form>

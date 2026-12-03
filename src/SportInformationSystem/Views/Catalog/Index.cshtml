@@ -1,0 +1,62 @@
+@model CatalogPage
+@{
+    ViewData["Title"] = Model.Section.Title;
+}
+<nav class="tabs" aria-label="Справочники">
+    @foreach (var tab in CatalogSection.All)
+    {
+        <a asp-action="Index" asp-route-section="@tab.Key" aria-current="@(tab == Model.Section ? "page" : null)">@tab.Title</a>
+    }
+</nav>
+<div class="page-heading">
+    <h1>@Model.Section.Title</h1>
+    <a class="button" asp-action="Edit" asp-route-section="@Model.Section.Key" asp-route-id="">Добавить запись</a>
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty">Справочник пока пуст.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr>
+                @foreach (var field in Model.Section.Fields)
+                {
+                    <th scope="col">@field.Label</th>
+                }
+                <th scope="col">Статус</th><th scope="col">Действия</th>
+            </tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    @foreach (var field in Model.Section.Fields)
+                    {
+                        var values = field.Values(row);
+                        var display = field.Kind switch
+                        {
+                            "select" or "multi" => string.Join(", ", Model.Options[field.Name]
+                                .Where(item => values.Contains(item.Id.ToString())).Select(CatalogSection.Caption)),
+                            "date" when values.Length > 0 => DateOnly.ParseExact(values[0], "yyyy-MM-dd").ToString("dd.MM.yyyy"),
+                            "direction" => values[0] == "true" ? "Меньше — лучше" : "Больше — лучше",
+                            _ => values.FirstOrDefault() ?? ""
+                        };
+                        <td>@(string.IsNullOrEmpty(display) ? "—" : display)</td>
+                    }
+                    <td><span class="status @(row.Active ? "positive" : "")">@(row.Active ? "Активна" : "Неактивна")</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <a class="quiet" asp-action="Edit" asp-route-section="@Model.Section.Key" asp-route-id="@row.Id">Изменить</a>
+                            <form method="post" asp-action="ChangeState" asp-route-section="@Model.Section.Key" asp-route-id="@row.Id">
+                                <button class="quiet" type="submit" name="operation" value="@(row.Active ? "deactivate" : "activate")">@(row.Active ? "Деактивировать" : "Активировать")</button>
+                                <button class="quiet danger" type="submit" name="operation" value="delete" data-confirm="Удалить эту запись?">Удалить</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
