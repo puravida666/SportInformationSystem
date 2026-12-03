@@ -6,9 +6,17 @@ document.querySelectorAll("[data-confirm]").forEach((button) => {
 
 const discipline = document.querySelector("#DisciplineId");
 const details = document.querySelector("#discipline-details");
-if (discipline && details) {
+const numberResult = document.querySelector("#number-result");
+const numberInput = document.querySelector("#Value");
+const durationResult = document.querySelector("#duration-result");
+if (discipline && details && numberResult && numberInput && durationResult) {
     const showDiscipline = () => {
         const option = discipline.selectedOptions[0];
+        const isDuration = option?.dataset.duration === "true";
+        numberResult.hidden = isDuration;
+        numberInput.disabled = isDuration;
+        durationResult.hidden = !isDuration;
+        durationResult.disabled = !isDuration;
         details.textContent = option?.dataset.unit
             ? `Единица измерения: ${option.dataset.unit}. Сравнение: ${option.dataset.direction}.`
             : "";

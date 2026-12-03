@@ -76,3 +76,8 @@ fieldset { min-width: 0; padding: .8rem; margin: 0 0 1rem; border: 1px solid var
 .nav-account button { min-height: auto; background: transparent; color: #e6f4ed; }
 .nav-account button:hover:not(:disabled) { background: #274c3f; }
 .form-panel .setup-link { margin: 1rem 0 0; }
+.duration-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.duration-inputs label { display: grid; gap: .3rem; align-content: start; }
+.duration-inputs input { width: 100%; }
+.result-value-error:has(.field-validation-error) { margin-bottom: .85rem; }
+#number-result[hidden] { display: none; }

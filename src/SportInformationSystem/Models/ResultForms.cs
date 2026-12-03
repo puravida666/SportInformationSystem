@@ -18,9 +18,22 @@ public sealed class ResultInput
     [StringLength(160, ErrorMessage = "Место не должно превышать 160 символов.")]
     public string? Venue { get; set; }
 
-    [Required(ErrorMessage = "Введите значение.")]
+
     [StringLength(24, ErrorMessage = "Слишком длинное значение.")]
     public string? Value { get; set; }
+
+    [StringLength(9, ErrorMessage = "Слишком большое количество часов.")]
+    public string? Hours { get; set; }
+
+    [StringLength(2, ErrorMessage = "Введите минуты от 0 до 59.")]
+    public string? Minutes { get; set; }
+
+    [StringLength(9, ErrorMessage = "Введите секунды от 0 до 59 с точностью до 6 знаков.")]
+    public string? Seconds { get; set; }
+
+    public bool HasDurationParts => !string.IsNullOrWhiteSpace(Hours)
+        || !string.IsNullOrWhiteSpace(Minutes)
+        || !string.IsNullOrWhiteSpace(Seconds);
 }
 
 public sealed class ResultFilter

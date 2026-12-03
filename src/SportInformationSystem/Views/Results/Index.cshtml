@@ -68,7 +68,7 @@ else
                 <td>@row.Date.ToString("dd.MM.yyyy")</td><td>@row.AthleteName</td>
                 <td>@row.DisciplineName <small>@row.SportName</small></td>
                 <td>@row.CompetitionName <small>@row.Venue</small></td>
-                <td class="numeric">@row.Value.ToString("0.######") @row.Unit</td>
+                <td class="numeric">@ResultValue.Format(row.Value, row.Unit)</td>
                 <td><span class="status @(row.Record?.Current == true ? "positive" : "")">@row.Status</span></td>
             </tr>
         }

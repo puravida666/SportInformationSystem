@@ -32,7 +32,7 @@ else
     {
         <tr><td>@record.Date.ToString("dd.MM.yyyy")</td>
             <td>@record.SportResult.DisciplineName <small>@record.SportResult.SportName</small></td>
-            <td>@record.SportResult.AthleteName</td><td class="numeric">@record.Value.ToString("0.######") @record.SportResult.Unit</td>
+            <td>@record.SportResult.AthleteName</td><td class="numeric">@ResultValue.Format(record.Value, record.SportResult.Unit)</td>
             <td><span class="status @(record.Current ? "positive" : "")">@(record.Current ? "Действующий" : "Побит")</span></td>
         </tr>
     }

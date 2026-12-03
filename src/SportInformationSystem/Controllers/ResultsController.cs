@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -71,9 +70,6 @@ public sealed class ResultsController(SportDb db) : Controller
         var coach = await db.Coaches.SingleOrDefaultAsync(x => x.Id == PersonId && x.Active);
         if (coach is null) return RedirectToAction("Index", "Home");
 
-        if (!TryResultValue(input.Value, out var value))
-            ModelState.AddModelError(nameof(input.Value), "Введите положительное число с точностью до 6 знаков после запятой.");
-
         var athlete = await EligibleAthletes().SingleOrDefaultAsync(x => x.Active && x.Id == input.AthleteId);
         if (athlete is null)
             ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена своей команды.");
@@ -81,6 +77,22 @@ public sealed class ResultsController(SportDb db) : Controller
         var discipline = await Disciplines().SingleOrDefaultAsync(x => x.Id == input.DisciplineId && x.Active && x.Sport.Active);
         if (discipline is null)
             ModelState.AddModelError(nameof(input.DisciplineId), "Выберите активную дисциплину.");
+
+        var value = 0m;
+        if (discipline is not null)
+        {
+            var isDuration = ResultValue.IsDuration(discipline.Unit);
+            var validValue = isDuration && input.HasDurationParts
+                ? ResultValue.TryParseDuration(input, out value)
+                : ResultValue.TryParseNumber(input.Value, out value);
+            if (!validValue)
+            {
+                var message = isDuration
+                    ? "Укажите время больше нуля. Минуты и секунды должны быть меньше 60."
+                    : "Введите положительное число с точностью до 6 знаков после запятой.";
+                ModelState.AddModelError(nameof(input.Value), message);
+            }
+        }
 
         Team? team = null;
         if (athlete is not null && discipline is not null)
@@ -181,8 +193,4 @@ public sealed class ResultsController(SportDb db) : Controller
         return competition ?? new Competition { Name = name!, Venue = venue!, Date = input.CompetitionDate!.Value };
     }
 
-    private static bool TryResultValue(string? input, out decimal value) =>
-        decimal.TryParse(input?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint,
-            CultureInfo.InvariantCulture, out value)
-        && value > 0 && value <= 999999999999.999999m && decimal.Round(value, 6) == value;
 }

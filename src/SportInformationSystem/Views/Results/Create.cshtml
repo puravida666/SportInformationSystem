@@ -30,17 +30,34 @@ else
                 @foreach (var discipline in Model.Disciplines)
                 {
                     <option value="@discipline.Id" selected="@(input.DisciplineId == discipline.Id)"
-                        data-unit="@discipline.Unit" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
+                        data-unit="@discipline.Unit" data-duration="@(ResultValue.IsDuration(discipline.Unit) ? "true" : "false")" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
                 }
             </select>
             <small id="discipline-details" aria-live="polite"></small>
             @Html.ValidationMessage("DisciplineId")
         </div>
-        <div class="field">
+        <div class="field" id="number-result">
             <label for="Value">Значение результата</label>
             <input type="text" inputmode="decimal" id="Value" name="Value" value="@input.Value" maxlength="24" required />
-            @Html.ValidationMessage("Value")
         </div>
+        <fieldset id="duration-result" hidden disabled>
+            <legend>Время</legend>
+            <div class="duration-inputs">
+                <label for="Hours">Часы
+                    <input type="text" inputmode="numeric" id="Hours" name="Hours" value="@input.Hours" maxlength="9" placeholder="0" />
+                    @Html.ValidationMessage("Hours")
+                </label>
+                <label for="Minutes">Минуты
+                    <input type="text" inputmode="numeric" id="Minutes" name="Minutes" value="@input.Minutes" maxlength="2" placeholder="00" />
+                    @Html.ValidationMessage("Minutes")
+                </label>
+                <label for="Seconds">Секунды
+                    <input type="text" inputmode="decimal" id="Seconds" name="Seconds" value="@input.Seconds" maxlength="9" placeholder="00" />
+                    @Html.ValidationMessage("Seconds")
+                </label>
+            </div>
+        </fieldset>
+        <div class="result-value-error">@Html.ValidationMessage("Value")</div>
         <div class="field">
             <label for="CompetitionId">Соревнование</label>
             <select id="CompetitionId" name="CompetitionId">
