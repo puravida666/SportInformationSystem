@@ -2,22 +2,17 @@ using System.Collections;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using SportInformationSystem.Data;
 using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Controllers;
 
+[Authorize(Roles = Workspace.Admin)]
 [Route("catalog/{section}")]
 public sealed class CatalogController(SportDb db) : Controller
 {
-    public override void OnActionExecuting(ActionExecutingContext context)
-    {
-        if (HttpContext.Session.Role() != Workspace.Admin)
-            context.Result = RedirectToAction("Index", "Home");
-    }
-
     [HttpGet("")]
     public async Task<IActionResult> Index(string section)
     {
@@ -219,6 +214,7 @@ public sealed class CatalogController(SportDb db) : Controller
 
         return row switch
         {
+            Coach => await db.StaffAccounts.AnyAsync(x => x.CoachId == row.Id),
             Country => await db.Teams.AnyAsync(x => x.CountryId == row.Id),
             Sport => await db.Disciplines.AnyAsync(x => x.SportId == row.Id)
                 || await db.Teams.AnyAsync(x => x.Sports.Any(sport => sport.Id == row.Id)),

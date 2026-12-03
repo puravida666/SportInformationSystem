@@ -25,6 +25,9 @@ public sealed class ResultInput
 
 public sealed class ResultFilter
 {
+    [StringLength(120, ErrorMessage = "Имя для поиска не должно превышать 120 символов.")]
+    public string? AthleteName { get; set; }
+
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
     public int AthleteId { get; set; }

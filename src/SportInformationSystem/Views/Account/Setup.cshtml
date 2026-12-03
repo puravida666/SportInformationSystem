@@ -1,0 +1,22 @@
+@model NewAccountInput
+@{ ViewData["Title"] = "Первый администратор"; }
+<div class="page-heading"><h1>Создать первого администратора</h1></div>
+<form class="panel form-panel" asp-action="Setup" method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="field">
+        <label asp-for="Login">Логин</label>
+        <input asp-for="Login" autocomplete="username" maxlength="40" required />
+        <span asp-validation-for="Login"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Пароль</label>
+        <input asp-for="Password" autocomplete="new-password" minlength="10" maxlength="128" required />
+        <span asp-validation-for="Password"></span>
+    </div>
+    <div class="field">
+        <label asp-for="ConfirmPassword">Повторите пароль</label>
+        <input asp-for="ConfirmPassword" autocomplete="new-password" maxlength="128" required />
+        <span asp-validation-for="ConfirmPassword"></span>
+    </div>
+    <div class="form-actions"><button type="submit">Создать и войти</button><a asp-action="Login">Отмена</a></div>
+</form>

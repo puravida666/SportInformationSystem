@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SportInformationSystem.Data;
@@ -8,20 +9,24 @@ namespace SportInformationSystem.Controllers;
 
 public sealed class ResultsController(SportDb db) : Controller
 {
-    private string? Role => HttpContext.Session.Role();
-    private int PersonId => HttpContext.Session.PersonId();
+    private string? Role => User.Role();
+    private int PersonId => User.PersonId();
 
     public async Task<IActionResult> Index(ResultFilter filter)
     {
-        if (!await CanView()) return RedirectToAction("Index", "Home");
 
         var athletes = Role == Workspace.Coach ? await EligibleAthletes().OrderBy(x => x.LastName)
             .ThenBy(x => x.FirstName).ToListAsync() : [];
         var results = VisibleResults();
         if (filter.AthleteId > 0 && Role == Workspace.Coach)
             results = results.Where(x => x.AthleteId == filter.AthleteId);
+        if (Role != Workspace.Coach && !string.IsNullOrWhiteSpace(filter.AthleteName))
+        {
+            var name = filter.AthleteName.Trim();
+            results = results.Where(x => x.AthleteName.Contains(name));
+        }
         if (filter.SportId > 0) results = results.Where(x => x.SportId == filter.SportId);
-        if (filter.DisciplineId > 0 && Role == Workspace.Coach)
+        if (filter.DisciplineId > 0)
             results = results.Where(x => x.DisciplineId == filter.DisciplineId);
         if (filter.From is { } from) results = results.Where(x => x.Date >= from);
         if (filter.To is { } to) results = results.Where(x => x.Date <= to);
@@ -33,14 +38,13 @@ public sealed class ResultsController(SportDb db) : Controller
 
         return View(new ResultsPage(filter, rows, athletes,
             await db.Sports.AsNoTracking().OrderBy(x => x.Name).ToListAsync(),
-            Role == Workspace.Coach ? await Disciplines().ToListAsync() : [], Role == Workspace.Coach));
+            await Disciplines().ToListAsync(), Role == Workspace.Coach));
     }
 
     public async Task<IActionResult> Records(bool currentOnly = true, int disciplineId = 0)
     {
-        if (Role != Workspace.Admin && !await CanView()) return RedirectToAction("Index", "Home");
 
-        var visible = Role == Workspace.Admin ? db.Results.AsNoTracking() : VisibleResults();
+        var visible = VisibleResults();
         var query = db.Records.AsNoTracking().Include(x => x.SportResult)
             .Where(x => visible.Any(result => result.Id == x.SportResultId));
         if (currentOnly) query = query.Where(x => x.Current);
@@ -50,17 +54,18 @@ public sealed class ResultsController(SportDb db) : Controller
             await Disciplines().ToListAsync(), disciplineId));
     }
 
+    [Authorize(Roles = Workspace.Coach)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
-        if (Role != Workspace.Coach || !await CanView()) return RedirectToAction("Index", "Home");
         return View(await Editor(new ResultInput()));
     }
 
+    [Authorize(Roles = Workspace.Coach)]
     [HttpPost]
     public async Task<IActionResult> Create(ResultInput input)
     {
-        if (Role != Workspace.Coach) return RedirectToAction("Index", "Home");
+
 
         await using var transaction = await db.BeginWriteAsync();
         var coach = await db.Coaches.SingleOrDefaultAsync(x => x.Id == PersonId && x.Active);
@@ -125,13 +130,6 @@ public sealed class ResultsController(SportDb db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private async Task<bool> CanView() => Role switch
-    {
-        Workspace.Coach => await db.Coaches.AnyAsync(x => x.Id == PersonId && x.Active),
-        Workspace.Athlete => await db.Athletes.AnyAsync(x => x.Id == PersonId),
-        _ => false
-    };
-
     private IQueryable<Athlete> EligibleAthletes()
     {
         var coachId = PersonId;
@@ -142,10 +140,10 @@ public sealed class ResultsController(SportDb db) : Controller
     private IQueryable<SportResult> VisibleResults()
     {
         var results = db.Results.AsNoTracking();
+        if (Role != Workspace.Coach) return results;
+
         var athletes = EligibleAthletes().Select(athlete => athlete.Id);
-        return Role == Workspace.Athlete
-            ? results.Where(x => x.AthleteId == PersonId)
-            : results.Where(x => athletes.Contains(x.AthleteId));
+        return results.Where(x => athletes.Contains(x.AthleteId));
     }
 
     private IOrderedQueryable<Discipline> Disciplines() =>

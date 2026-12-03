@@ -1,6 +1,6 @@
 @model ResultsPage
 @{
-    ViewData["Title"] = Model.IsCoach ? "Результаты спортсменов" : "Мои результаты";
+    ViewData["Title"] = Model.IsCoach ? "Результаты спортсменов" : "Результаты соревнований";
     var filter = Model.Filter;
 }
 <div class="page-heading">
@@ -23,6 +23,12 @@
             </select>
         </label>
     }
+    else
+    {
+        <label>Спортсмен
+            <input type="search" name="AthleteName" value="@filter.AthleteName" maxlength="120" placeholder="Имя или фамилия" />
+        </label>
+    }
     <label>Вид спорта
         <select name="SportId">
             <option value="0">Все виды</option>
@@ -32,18 +38,15 @@
             }
         </select>
     </label>
-    @if (Model.IsCoach)
-    {
-        <label>Дисциплина
-            <select name="DisciplineId">
-                <option value="0">Все дисциплины</option>
-                @foreach (var discipline in Model.Disciplines)
-                {
-                    <option value="@discipline.Id" selected="@(discipline.Id == filter.DisciplineId)">@discipline.Name (@discipline.Sport.Name)</option>
-                }
-            </select>
-        </label>
-    }
+    <label>Дисциплина
+        <select name="DisciplineId">
+            <option value="0">Все дисциплины</option>
+            @foreach (var discipline in Model.Disciplines)
+            {
+                <option value="@discipline.Id" selected="@(discipline.Id == filter.DisciplineId)">@discipline.Name (@discipline.Sport.Name)</option>
+            }
+        </select>
+    </label>
     <label>Дата с <input type="date" name="From" value="@filter.From?.ToString("yyyy-MM-dd")" /></label>
     <label>Дата по <input type="date" name="To" value="@filter.To?.ToString("yyyy-MM-dd")" /></label>
     <button type="submit">Показать</button>

@@ -1,0 +1,22 @@
+@model LoginInput
+@{ ViewData["Title"] = "Вход"; }
+<div class="page-heading"><h1>Вход в систему</h1></div>
+<form class="panel form-panel" asp-action="Login" method="post">
+    <p class="muted">Для администраторов и тренеров.</p>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="field">
+        <label asp-for="Login">Логин</label>
+        <input asp-for="Login" autocomplete="username" maxlength="40" required />
+        <span asp-validation-for="Login"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Пароль</label>
+        <input asp-for="Password" autocomplete="current-password" maxlength="128" required />
+        <span asp-validation-for="Password"></span>
+    </div>
+    <div class="form-actions"><button type="submit">Войти</button><a asp-controller="Results" asp-action="Index">К результатам</a></div>
+    @if (ViewBag.CanSetUp == true)
+    {
+        <p class="setup-link"><a asp-action="Setup">Создать первого администратора</a></p>
+    }
+</form>

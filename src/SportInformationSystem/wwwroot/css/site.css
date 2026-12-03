@@ -71,3 +71,8 @@ fieldset { min-width: 0; padding: .8rem; margin: 0 0 1rem; border: 1px solid var
     .role-grid { grid-template-columns: 1fr; }
     .main { padding-top: 1rem; }
 }
+.nav-account { margin-left: auto; display: flex; align-items: center; gap: .65rem; }
+.nav-account span { color: #d7eee3; white-space: nowrap; }
+.nav-account button { min-height: auto; background: transparent; color: #e6f4ed; }
+.nav-account button:hover:not(:disabled) { background: #274c3f; }
+.form-panel .setup-link { margin: 1rem 0 0; }

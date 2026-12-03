@@ -15,6 +15,7 @@ public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(optio
     public DbSet<Competition> Competitions => Set<Competition>();
     public DbSet<SportResult> Results => Set<SportResult>();
     public DbSet<Record> Records => Set<Record>();
+    public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -35,6 +36,9 @@ public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(optio
         model.Entity<Record>().HasOne(x => x.SportResult).WithOne(x => x.Record)
             .HasForeignKey<Record>(x => x.SportResultId);
         model.Entity<Record>().HasIndex(x => x.DisciplineId).IsUnique().HasFilter("[Current] = 1");
+
+        model.Entity<StaffAccount>().HasIndex(x => x.NormalizedLogin).IsUnique();
+        model.Entity<StaffAccount>().HasIndex(x => x.CoachId).IsUnique().HasFilter("[CoachId] IS NOT NULL");
 
         foreach (var foreignKey in model.Model.GetEntityTypes().SelectMany(x => x.GetForeignKeys()))
         {
