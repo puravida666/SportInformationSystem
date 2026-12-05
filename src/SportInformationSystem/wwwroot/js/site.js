@@ -37,3 +37,32 @@ if (competition && newCompetition) {
     competition.addEventListener("change", showCompetition);
     showCompetition();
 }
+
+const athlete = document.querySelector("#AthleteId");
+const team = document.querySelector("#TeamId");
+const teamHelp = document.querySelector("#team-help");
+const level = document.querySelector("#International");
+if (athlete && discipline && competition && team && teamHelp && level) {
+    const filterTeams = () => {
+        const national = competition.value === "0" ? level.value
+            : competition.selectedOptions[0].dataset.international;
+        const membership = athlete.selectedOptions[0]?.dataset.teams?.split(",") ?? [];
+        const sport = discipline.selectedOptions[0]?.dataset.sport;
+        let available = 0;
+        for (const option of Array.from(team.options).slice(1)) {
+            const matches = membership.includes(option.value) && option.dataset.national === national
+                && option.dataset.sports.split(",").includes(sport);
+            option.hidden = !matches;
+            option.disabled = !matches;
+            if (matches) available++;
+        }
+        if (team.selectedOptions[0]?.disabled) team.value = "";
+        teamHelp.textContent = !athlete.value || !sport
+            ? "Сначала выберите спортсмена и дисциплину."
+            : national === "true"
+                ? (available ? "Международный старт — сборная." : "У спортсмена нет подходящей сборной среди ваших команд.")
+                : (available ? "Внутренний старт — клуб." : "У спортсмена нет подходящего клуба среди ваших команд.");
+    };
+    [athlete, discipline, competition, level].forEach(input => input.addEventListener("change", filterTeams));
+    filterTeams();
+}

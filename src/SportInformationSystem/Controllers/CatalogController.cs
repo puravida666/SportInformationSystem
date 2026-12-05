@@ -153,7 +153,7 @@ public sealed class CatalogController(SportDb db) : Controller
                     date.Year < 1800 || (row is Person && date > DateOnly.FromDateTime(DateTime.Today))) return false;
                 property.SetValue(row, date);
                 return true;
-            case "direction":
+            case "flag":
                 if (!bool.TryParse(value, out var direction)) return false;
                 property.SetValue(row, direction);
                 return true;

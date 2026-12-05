@@ -10,6 +10,10 @@ public sealed class ResultInput
     public int DisciplineId { get; set; }
     public int CompetitionId { get; set; }
 
+    [Range(1, int.MaxValue, ErrorMessage = "Выберите команду, за которую выступал спортсмен.")]
+    public int TeamId { get; set; }
+    public bool International { get; set; }
+
     [StringLength(120, ErrorMessage = "Название не должно превышать 120 символов.")]
     public string? CompetitionName { get; set; }
 
@@ -52,7 +56,8 @@ public sealed record ResultsPage(ResultFilter Filter, IReadOnlyList<SportResult>
     IReadOnlyList<Athlete> Athletes, IReadOnlyList<Sport> Sports, IReadOnlyList<Discipline> Disciplines, bool IsCoach);
 
 public sealed record ResultEditor(ResultInput Input, IReadOnlyList<Athlete> Athletes,
-    IReadOnlyList<Discipline> Disciplines, IReadOnlyList<Competition> Competitions);
+    IReadOnlyList<Discipline> Disciplines, IReadOnlyList<Competition> Competitions,
+    IReadOnlyList<Team> Teams);
 
 public sealed record RecordsPage(bool CurrentOnly, IReadOnlyList<Record> Rows,
     IReadOnlyList<Discipline> Disciplines, int DisciplineId);

@@ -22,6 +22,7 @@ public sealed class Country : NamedItem
 
 public sealed class Team : NamedItem
 {
+    public bool National { get; set; }
     public int CountryId { get; set; }
     public Country Country { get; set; } = null!;
     public List<Sport> Sports { get; } = [];
@@ -72,6 +73,7 @@ public sealed class Coach : Person
 
 public sealed class Competition : NamedItem
 {
+    public bool International { get; set; }
     public DateOnly Date { get; set; }
 
     [MaxLength(160)]
@@ -104,6 +106,12 @@ public sealed class SportResult
 
     [MaxLength(242)]
     public string CoachName { get; set; } = "";
+
+    [MaxLength(120)]
+    public string TeamName { get; set; } = "";
+
+    [MaxLength(120)]
+    public string CountryName { get; set; } = "";
 
     [MaxLength(120)]
     public string SportName { get; set; } = "";

@@ -33,12 +33,11 @@
         }
         <div class="field">
             <label for="@field.Name">@field.Label</label>
-            @if (field.Kind == "direction")
+            @if (field.Kind == "flag")
             {
                 <select id="@field.Name" name="@field.Name" disabled="@locked" required>
-                    <option value="">Выберите тип результата</option>
-                    <option value="true" selected="@(value == "true")">Меньше — лучше</option>
-                    <option value="false" selected="@(value == "false")">Больше — лучше</option>
+                    <option value="true" selected="@(value == "true")">@field.TrueLabel</option>
+                    <option value="false" selected="@(value == "false")">@field.FalseLabel</option>
                 </select>
             }
             else if (field.Kind == "select")

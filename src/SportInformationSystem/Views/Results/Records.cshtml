@@ -26,13 +26,13 @@
 else
 {
     <div class="table-wrap">
-    <table><thead><tr><th>Дата</th><th>Дисциплина</th><th>Спортсмен</th><th>Результат</th><th>Статус</th></tr></thead>
+    <table><thead><tr><th>Дата</th><th>Дисциплина</th><th>Спортсмен</th><th>Команда</th><th>Результат</th><th>Статус</th></tr></thead>
     <tbody>
     @foreach (var record in Model.Rows)
     {
         <tr><td>@record.Date.ToString("dd.MM.yyyy")</td>
             <td>@record.SportResult.DisciplineName <small>@record.SportResult.SportName</small></td>
-            <td>@record.SportResult.AthleteName</td><td class="numeric">@ResultValue.Format(record.Value, record.SportResult.Unit)</td>
+            <td>@record.SportResult.AthleteName</td><td>@record.SportResult.TeamName</td><td class="numeric">@ResultValue.Format(record.Value, record.SportResult.Unit)</td>
             <td><span class="status @(record.Current ? "positive" : "")">@(record.Current ? "Действующий" : "Побит")</span></td>
         </tr>
     }

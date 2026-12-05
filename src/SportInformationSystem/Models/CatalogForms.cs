@@ -6,7 +6,8 @@ using SportInformationSystem.Data;
 
 namespace SportInformationSystem.Models;
 
-public sealed record CatalogField(string Name, string Label, string Kind, int Limit = 0, bool Required = true, string? Source = null)
+public sealed record CatalogField(string Name, string Label, string Kind, int Limit = 0, bool Required = true, string? Source = null,
+    string? TrueLabel = null, string? FalseLabel = null)
 {
     public PropertyInfo Property(CatalogItem item) => item.GetType().GetProperty(Name)!;
 
@@ -32,18 +33,20 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
         Define<Discipline>("disciplines", "Дисциплины",
         [
             Text("Name", "Название", 120), Link("SportId", "Вид спорта", "sports"),
-            Text("Unit", "Единица измерения", 24), new("LowerIsBetter", "Тип результата", "direction")
+            Text("Unit", "Единица измерения", 24), Flag("LowerIsBetter", "Тип результата", "Меньше — лучше", "Больше — лучше")
         ]),
         Define<Country>("countries", "Страны", [Text("Name", "Название", 120), Text("Code", "Код страны (2–3 буквы)", 3)]),
         Define<Team>("teams", "Команды",
         [
             Text("Name", "Название", 120), Link("CountryId", "Страна", "countries"),
+            Flag("National", "Тип команды", "Сборная", "Клуб"),
             new("Sports", "Виды спорта", "multi", Source: "sports")
         ], "Sports"),
         Define<Athlete>("athletes", "Спортсмены", PersonFields("Rank", "Звание"), "Teams"),
         Define<Coach>("coaches", "Тренеры", PersonFields("Qualification", "Квалификация"), "Teams"),
         Define<Competition>("competitions", "Соревнования",
-        [Text("Name", "Название", 120), new("Date", "Дата проведения", "date"), Text("Venue", "Место проведения", 160)])
+        [Text("Name", "Название", 120), new("Date", "Дата проведения", "date"), Text("Venue", "Место проведения", 160),
+            Flag("International", "Уровень", "Международное", "Внутреннее")])
     ];
 
     public static CatalogSection? Find(string? key) => All.FirstOrDefault(x => x.Key == key);
@@ -51,6 +54,7 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
     public static string Caption(CatalogItem item) => item switch
     {
         Person person => person.FullName,
+        Team team => $"{team.Name} ({(team.National ? "сборная" : "клуб")})",
         Competition competition => $"{competition.Name} · {competition.Date:dd.MM.yyyy} · {competition.Venue}",
         NamedItem named => named.Name,
         _ => ""
@@ -65,6 +69,9 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
 
     private static CatalogField Text(string name, string label, int limit, bool required = true) =>
         new(name, label, "text", limit, required);
+
+    private static CatalogField Flag(string name, string label, string trueLabel, string falseLabel) =>
+        new(name, label, "flag", TrueLabel: trueLabel, FalseLabel: falseLabel);
 
     private static CatalogField Link(string name, string label, string source) =>
         new(name, label, "select", Source: source);

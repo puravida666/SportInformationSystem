@@ -18,7 +18,7 @@ else
                 <option value="">Выберите спортсмена</option>
                 @foreach (var athlete in Model.Athletes)
                 {
-                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)">@athlete.FullName</option>
+                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)" data-teams="@string.Join(',', athlete.Teams.Select(team => team.Id))">@athlete.FullName</option>
                 }
             </select>
             @Html.ValidationMessage("AthleteId")
@@ -30,7 +30,7 @@ else
                 @foreach (var discipline in Model.Disciplines)
                 {
                     <option value="@discipline.Id" selected="@(input.DisciplineId == discipline.Id)"
-                        data-unit="@discipline.Unit" data-duration="@(ResultValue.IsDuration(discipline.Unit) ? "true" : "false")" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
+                        data-sport="@discipline.SportId" data-unit="@discipline.Unit" data-duration="@(ResultValue.IsDuration(discipline.Unit) ? "true" : "false")" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
                 }
             </select>
             <small id="discipline-details" aria-live="polite"></small>
@@ -64,13 +64,21 @@ else
                 <option value="0">Новое соревнование</option>
                 @foreach (var competition in Model.Competitions)
                 {
-                    <option value="@competition.Id" selected="@(input.CompetitionId == competition.Id)">@CatalogSection.Caption(competition)</option>
+                    <option value="@competition.Id" selected="@(input.CompetitionId == competition.Id)" data-international="@(competition.International ? "true" : "false")">@CatalogSection.Caption(competition) (@(competition.International ? "международное" : "внутреннее"))</option>
                 }
             </select>
             @Html.ValidationMessage("CompetitionId")
         </div>
         <fieldset id="new-competition">
             <legend>Данные нового соревнования</legend>
+            <div class="field">
+                <label for="International">Уровень соревнования</label>
+                <select id="International" name="International">
+                    <option value="false" selected="@(!input.International)">Внутреннее</option>
+                    <option value="true" selected="@input.International">Международное</option>
+                </select>
+                @Html.ValidationMessage("International")
+            </div>
             <div class="field"><label for="CompetitionName">Название</label>
                 <input id="CompetitionName" name="CompetitionName" value="@input.CompetitionName" maxlength="120" />
                 @Html.ValidationMessage("CompetitionName")
@@ -84,6 +92,22 @@ else
                 @Html.ValidationMessage("Venue")
             </div>
         </fieldset>
+        <div class="field">
+            <label for="TeamId">За кого выступал</label>
+            <select id="TeamId" name="TeamId" required aria-describedby="team-help">
+                <option value="">Выберите команду</option>
+                @foreach (var team in Model.Teams)
+                {
+                    <option value="@team.Id" selected="@(input.TeamId == team.Id)"
+                        data-national="@(team.National ? "true" : "false")"
+                        data-sports="@string.Join(',', team.Sports.Select(sport => sport.Id))">
+                        @CatalogSection.Caption(team) · @team.Country.Name
+                    </option>
+                }
+            </select>
+            <small id="team-help" aria-live="polite"></small>
+            @Html.ValidationMessage("TeamId")
+        </div>
         <div class="form-actions"><button type="submit">Сохранить результат</button><a class="quiet" asp-action="Index">Отмена</a></div>
     </form>
 }

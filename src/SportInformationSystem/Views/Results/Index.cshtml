@@ -60,12 +60,18 @@
 else
 {
     <div class="table-wrap">
-        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Дисциплина</th><th>Соревнование</th><th>Результат</th><th>Статус</th></tr></thead>
+        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Команда</th><th>Дисциплина</th><th>Соревнование</th><th>Результат</th><th>Статус</th></tr></thead>
         <tbody>
         @foreach (var row in Model.Rows)
         {
             <tr>
                 <td>@row.Date.ToString("dd.MM.yyyy")</td><td>@row.AthleteName</td>
+                <td>@row.TeamName
+                    @if (row.CountryName != row.TeamName)
+                    {
+                        <small>@row.CountryName</small>
+                    }
+                </td>
                 <td>@row.DisciplineName <small>@row.SportName</small></td>
                 <td>@row.CompetitionName <small>@row.Venue</small></td>
                 <td class="numeric">@ResultValue.Format(row.Value, row.Unit)</td>

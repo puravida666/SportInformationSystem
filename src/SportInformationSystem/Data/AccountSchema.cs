@@ -9,7 +9,7 @@ internal static class AccountSchema
     public static async Task EnsureAsync(SportDb db)
     {
         await db.Database.EnsureCreatedAsync();
-        if (await HasStaffTableAsync(db)) return;
+
 
         await using var transaction = await db.BeginWriteAsync();
         await db.Database.ExecuteSqlRawAsync("""
@@ -28,11 +28,22 @@ internal static class AccountSchema
                 CREATE UNIQUE INDEX IX_StaffAccounts_CoachId ON dbo.StaffAccounts(CoachId) WHERE CoachId IS NOT NULL;
             END
             """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH(N'dbo.Teams', N'National') IS NULL
+                ALTER TABLE dbo.Teams ADD [National] bit NOT NULL DEFAULT (0);
+            IF COL_LENGTH(N'dbo.Competitions', N'International') IS NULL
+                ALTER TABLE dbo.Competitions ADD International bit NOT NULL DEFAULT (0);
+            IF COL_LENGTH(N'dbo.Results', N'TeamName') IS NULL
+            BEGIN
+                ALTER TABLE dbo.Results ADD TeamName nvarchar(120) NOT NULL DEFAULT (N'');
+                EXEC(N'UPDATE r SET TeamName = t.Name FROM dbo.Results r JOIN dbo.Teams t ON r.TeamId = t.Id');
+            END;
+            IF COL_LENGTH(N'dbo.Results', N'CountryName') IS NULL
+            BEGIN
+                ALTER TABLE dbo.Results ADD CountryName nvarchar(120) NOT NULL DEFAULT (N'');
+                EXEC(N'UPDATE r SET CountryName = c.Name FROM dbo.Results r JOIN dbo.Countries c ON r.CountryId = c.Id');
+            END;
+            """);
         await transaction.CommitAsync();
     }
-
-    private static Task<bool> HasStaffTableAsync(SportDb db) =>
-        db.Database.SqlQuery<bool>($"""
-            SELECT CONVERT(bit, CASE WHEN OBJECT_ID(N'dbo.StaffAccounts', N'U') IS NULL THEN 0 ELSE 1 END) AS [Value]
-            """).SingleAsync();
 }

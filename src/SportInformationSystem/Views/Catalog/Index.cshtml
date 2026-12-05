@@ -39,7 +39,7 @@ else
                             "select" or "multi" => string.Join(", ", Model.Options[field.Name]
                                 .Where(item => values.Contains(item.Id.ToString())).Select(CatalogSection.Caption)),
                             "date" when values.Length > 0 => DateOnly.ParseExact(values[0], "yyyy-MM-dd").ToString("dd.MM.yyyy"),
-                            "direction" => values[0] == "true" ? "Меньше — лучше" : "Больше — лучше",
+                            "flag" => values[0] == "true" ? field.TrueLabel : field.FalseLabel,
                             _ => values.FirstOrDefault() ?? ""
                         };
                         <td>@(string.IsNullOrEmpty(display) ? "—" : display)</td>

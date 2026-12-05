@@ -94,19 +94,19 @@ public sealed class ResultsController(SportDb db) : Controller
             }
         }
 
-        Team? team = null;
-        if (athlete is not null && discipline is not null)
-        {
-            team = await db.Teams.Where(x => x.Active && x.Country.Active
-                    && x.Sports.Any(sport => sport.Id == discipline.SportId)
-                    && db.Coaches.Any(c => c.Id == coach.Id && c.Teams.Contains(x))
-                    && db.Athletes.Any(a => a.Id == athlete.Id && a.Teams.Contains(x)))
-                .OrderBy(x => x.Id).FirstOrDefaultAsync();
-            if (team is null)
-                ModelState.AddModelError(nameof(input.DisciplineId), "Вид спорта должен входить в программу общей команды.");
-        }
-
         var competition = await FindCompetition(input);
+        Team? team = null;
+        if (athlete is not null && discipline is not null && competition is not null && input.TeamId > 0)
+        {
+            team = await CoachTeams().SingleOrDefaultAsync(x => x.Id == input.TeamId
+                && x.National == competition.International
+                && x.Sports.Any(sport => sport.Id == discipline.SportId)
+                && db.Athletes.Any(a => a.Id == athlete.Id && a.Teams.Contains(x)));
+            if (team is null)
+                ModelState.AddModelError(nameof(input.TeamId), competition.International
+                    ? "Выберите сборную спортсмена из своих команд для этой дисциплины."
+                    : "Выберите клуб спортсмена из своих команд для этой дисциплины.");
+        }
         if (!ModelState.IsValid)
             return View(await Editor(input));
 
@@ -114,7 +114,7 @@ public sealed class ResultsController(SportDb db) : Controller
         {
             AthleteId = athlete!.Id, AthleteName = athlete.FullName,
             CoachId = coach.Id, CoachName = coach.FullName,
-            TeamId = team!.Id, CountryId = team.CountryId,
+            TeamId = team!.Id, TeamName = team.Name, CountryId = team.CountryId, CountryName = team.Country.Name,
             SportId = discipline!.SportId, SportName = discipline.Sport.Name,
             DisciplineId = discipline.Id, DisciplineName = discipline.Name, Unit = discipline.Unit,
             Competition = competition!, CompetitionName = competition!.Name, Venue = competition.Venue,
@@ -161,10 +161,18 @@ public sealed class ResultsController(SportDb db) : Controller
     private IOrderedQueryable<Discipline> Disciplines() =>
         db.Disciplines.AsNoTracking().Include(x => x.Sport).OrderBy(x => x.Sport.Name).ThenBy(x => x.Name);
 
+    private IQueryable<Team> CoachTeams()
+    {
+        var coachId = PersonId;
+        return db.Teams.AsNoTracking().Include(x => x.Country).Include(x => x.Sports)
+            .Where(x => x.Active && x.Country.Active && db.Coaches.Any(c => c.Id == coachId && c.Teams.Contains(x)));
+    }
+
     private async Task<ResultEditor> Editor(ResultInput input) => new(input,
-        await EligibleAthletes().Where(x => x.Active).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
+        await EligibleAthletes().Include(x => x.Teams).Where(x => x.Active).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
         await Disciplines().Where(x => x.Active && x.Sport.Active).ToListAsync(),
-        await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync());
+        await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync(),
+        await CoachTeams().OrderBy(x => x.Name).ToListAsync());
 
     private async Task<Competition?> FindCompetition(ResultInput input)
     {
@@ -190,7 +198,12 @@ public sealed class ResultsController(SportDb db) : Controller
             x.Name == name && x.Venue == venue && x.Date == input.CompetitionDate);
         if (competition is { Active: false })
             ModelState.AddModelError(nameof(input.CompetitionName), "Такое соревнование деактивировано.");
-        return competition ?? new Competition { Name = name!, Venue = venue!, Date = input.CompetitionDate!.Value };
+        if (competition is not null && competition.International != input.International)
+            ModelState.AddModelError(nameof(input.International), "Соревнование уже существует с другим уровнем. Выберите его из списка.");
+        return competition ?? new Competition
+        {
+            Name = name!, Venue = venue!, Date = input.CompetitionDate!.Value, International = input.International
+        };
     }
 
 }
