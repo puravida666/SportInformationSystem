@@ -81,3 +81,5 @@ fieldset { min-width: 0; padding: .8rem; margin: 0 0 1rem; border: 1px solid var
 .duration-inputs input { width: 100%; }
 .result-value-error:has(.field-validation-error) { margin-bottom: .85rem; }
 #number-result[hidden] { display: none; }
+.delete-button { background: #a3312c; }
+.delete-button:hover:not(:disabled) { background: #812522; }

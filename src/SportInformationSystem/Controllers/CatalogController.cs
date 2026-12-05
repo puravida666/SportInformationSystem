@@ -77,11 +77,73 @@ public sealed class CatalogController(SportDb db) : Controller
         return RedirectToAction(nameof(Index), new { section });
     }
 
+    [HttpGet("delete/{id:int}")]
+    public async Task<IActionResult> DeleteSport(string section, int id)
+    {
+        if (section != "sports") return NotFound();
+
+        var preview = await SportDeletionPreview(id);
+        return preview is null ? NotFound() : View(preview);
+    }
+
+    [HttpPost("delete/{id:int}")]
+    public async Task<IActionResult> ConfirmSportDeletion(string section, int id, SportDeletionCounts confirmed)
+    {
+        if (section != "sports") return NotFound();
+
+        await using var transaction = await db.BeginWriteAsync();
+        var preview = await SportDeletionPreview(id);
+        if (preview is null) return NotFound();
+        if (!ModelState.IsValid || confirmed != preview.Counts)
+        {
+            ViewBag.DeletionChanged = true;
+            return View("DeleteSport", preview);
+        }
+
+        // A confirmed sports catalog deletion is the only operation that removes stored result history.
+        await RecordsForSport(id).ExecuteDeleteAsync();
+        await ResultsForSport(id).ExecuteDeleteAsync();
+        await db.Disciplines.Where(x => x.SportId == id).ExecuteDeleteAsync();
+        await TeamLinksForSport(id).ExecuteDeleteAsync();
+        await db.Sports.Where(x => x.Id == id).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
+
+        TempData["Notice"] = $"Вид спорта «{preview.Name}» удалён.";
+        return RedirectToAction(nameof(Index), new { section });
+    }
+
+    private Task<SportDeletion?> SportDeletionPreview(int id)
+    {
+        var results = ResultsForSport(id);
+        var records = RecordsForSport(id);
+        var links = TeamLinksForSport(id);
+        return db.Sports.Where(x => x.Id == id)
+            .Select(x => new SportDeletion(x.Id, x.Name, new SportDeletionCounts
+            {
+                Disciplines = db.Disciplines.Count(discipline => discipline.SportId == id),
+                Results = results.Count(),
+                Records = records.Count(),
+                TeamLinks = links.Count()
+            })).SingleOrDefaultAsync();
+    }
+
+    private IQueryable<SportResult> ResultsForSport(int id) =>
+        db.Results.Where(x => x.SportId == id || x.Discipline.SportId == id);
+
+    private IQueryable<Record> RecordsForSport(int id) =>
+        db.Records.Where(x => x.Discipline.SportId == id
+            || x.SportResult.SportId == id || x.SportResult.Discipline.SportId == id);
+
+    private IQueryable<Dictionary<string, object>> TeamLinksForSport(int id) =>
+        db.Set<Dictionary<string, object>>("TeamSport").Where(x => EF.Property<int>(x, "SportsId") == id);
+
     [HttpPost("state/{id:int}")]
     public async Task<IActionResult> ChangeState(string section, int id, string operation)
     {
         var definition = CatalogSection.Find(section);
         if (definition is null || id < 1) return NotFound();
+        if (section == "sports" && operation == "delete")
+            return RedirectToAction(nameof(DeleteSport), new { section, id });
 
         await using var transaction = await db.BeginWriteAsync();
         var row = await Find(definition, id);
@@ -200,7 +262,6 @@ public sealed class CatalogController(SportDb db) : Controller
     {
         Country => db.Results.AnyAsync(x => x.CountryId == row.Id),
         Team => db.Results.AnyAsync(x => x.TeamId == row.Id),
-        Sport => db.Results.AnyAsync(x => x.SportId == row.Id),
         Discipline => db.Results.AnyAsync(x => x.DisciplineId == row.Id),
         Athlete => db.Results.AnyAsync(x => x.AthleteId == row.Id),
         Coach => db.Results.AnyAsync(x => x.CoachId == row.Id),
@@ -216,8 +277,6 @@ public sealed class CatalogController(SportDb db) : Controller
         {
             Coach => await db.StaffAccounts.AnyAsync(x => x.CoachId == row.Id),
             Country => await db.Teams.AnyAsync(x => x.CountryId == row.Id),
-            Sport => await db.Disciplines.AnyAsync(x => x.SportId == row.Id)
-                || await db.Teams.AnyAsync(x => x.Sports.Any(sport => sport.Id == row.Id)),
             Team => await db.Athletes.AnyAsync(x => x.Teams.Any(team => team.Id == row.Id))
                 || await db.Coaches.AnyAsync(x => x.Teams.Any(team => team.Id == row.Id)),
             _ => false

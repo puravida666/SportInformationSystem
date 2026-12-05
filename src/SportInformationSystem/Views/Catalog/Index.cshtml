@@ -50,8 +50,15 @@ else
                             <a class="quiet" asp-action="Edit" asp-route-section="@Model.Section.Key" asp-route-id="@row.Id">Изменить</a>
                             <form method="post" asp-action="ChangeState" asp-route-section="@Model.Section.Key" asp-route-id="@row.Id">
                                 <button class="quiet" type="submit" name="operation" value="@(row.Active ? "deactivate" : "activate")">@(row.Active ? "Деактивировать" : "Активировать")</button>
-                                <button class="quiet danger" type="submit" name="operation" value="delete" data-confirm="Удалить эту запись?">Удалить</button>
+                                @if (row is not Sport)
+                                {
+                                    <button class="quiet danger" type="submit" name="operation" value="delete" data-confirm="Удалить эту запись?">Удалить</button>
+                                }
                             </form>
+                            @if (row is Sport)
+                            {
+                                <a class="quiet danger" asp-action="DeleteSport" asp-route-section="sports" asp-route-id="@row.Id">Удалить</a>
+                            }
                         </div>
                     </td>
                 </tr>
