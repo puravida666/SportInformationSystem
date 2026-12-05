@@ -78,72 +78,48 @@ public sealed class CatalogController(SportDb db) : Controller
     }
 
     [HttpGet("delete/{id:int}")]
-    public async Task<IActionResult> DeleteSport(string section, int id)
+    public async Task<IActionResult> Delete(string section, int id)
     {
-        if (section != "sports") return NotFound();
+        var definition = CatalogSection.Find(section);
+        if (definition is null || id < 1) return NotFound();
 
-        var preview = await SportDeletionPreview(id);
-        return preview is null ? NotFound() : View(preview);
+        var row = await Find(definition, id);
+        if (row is null) return NotFound();
+
+        return View(await new CatalogRemoval(db, row).PreviewAsync(definition));
     }
 
     [HttpPost("delete/{id:int}")]
-    public async Task<IActionResult> ConfirmSportDeletion(string section, int id, SportDeletionCounts confirmed)
+    public async Task<IActionResult> ConfirmDeletion(string section, int id, CatalogDeletionCounts confirmed)
     {
-        if (section != "sports") return NotFound();
+        var definition = CatalogSection.Find(section);
+        if (definition is null || id < 1) return NotFound();
 
         await using var transaction = await db.BeginWriteAsync();
-        var preview = await SportDeletionPreview(id);
-        if (preview is null) return NotFound();
+        var row = await Find(definition, id);
+        if (row is null) return NotFound();
+
+        var removal = new CatalogRemoval(db, row);
+        var preview = await removal.PreviewAsync(definition);
         if (!ModelState.IsValid || confirmed != preview.Counts)
         {
             ViewBag.DeletionChanged = true;
-            return View("DeleteSport", preview);
+            return View("Delete", preview);
         }
 
-        // A confirmed sports catalog deletion is the only operation that removes stored result history.
-        await RecordsForSport(id).ExecuteDeleteAsync();
-        await ResultsForSport(id).ExecuteDeleteAsync();
-        await db.Disciplines.Where(x => x.SportId == id).ExecuteDeleteAsync();
-        await TeamLinksForSport(id).ExecuteDeleteAsync();
-        await db.Sports.Where(x => x.Id == id).ExecuteDeleteAsync();
+        await removal.DeleteAsync(preview.Counts);
         await transaction.CommitAsync();
-
-        TempData["Notice"] = $"Вид спорта «{preview.Name}» удалён.";
+        TempData["Notice"] = $"Запись «{preview.Name}» удалена.";
         return RedirectToAction(nameof(Index), new { section });
     }
-
-    private Task<SportDeletion?> SportDeletionPreview(int id)
-    {
-        var results = ResultsForSport(id);
-        var records = RecordsForSport(id);
-        var links = TeamLinksForSport(id);
-        return db.Sports.Where(x => x.Id == id)
-            .Select(x => new SportDeletion(x.Id, x.Name, new SportDeletionCounts
-            {
-                Disciplines = db.Disciplines.Count(discipline => discipline.SportId == id),
-                Results = results.Count(),
-                Records = records.Count(),
-                TeamLinks = links.Count()
-            })).SingleOrDefaultAsync();
-    }
-
-    private IQueryable<SportResult> ResultsForSport(int id) =>
-        db.Results.Where(x => x.SportId == id || x.Discipline.SportId == id);
-
-    private IQueryable<Record> RecordsForSport(int id) =>
-        db.Records.Where(x => x.Discipline.SportId == id
-            || x.SportResult.SportId == id || x.SportResult.Discipline.SportId == id);
-
-    private IQueryable<Dictionary<string, object>> TeamLinksForSport(int id) =>
-        db.Set<Dictionary<string, object>>("TeamSport").Where(x => EF.Property<int>(x, "SportsId") == id);
 
     [HttpPost("state/{id:int}")]
     public async Task<IActionResult> ChangeState(string section, int id, string operation)
     {
         var definition = CatalogSection.Find(section);
         if (definition is null || id < 1) return NotFound();
-        if (section == "sports" && operation == "delete")
-            return RedirectToAction(nameof(DeleteSport), new { section, id });
+        if (operation == "delete")
+            return RedirectToAction(nameof(Delete), new { section, id });
 
         await using var transaction = await db.BeginWriteAsync();
         var row = await Find(definition, id);
@@ -159,15 +135,6 @@ public sealed class CatalogController(SportDb db) : Controller
                 row.Active = false;
                 TempData["Notice"] = "Запись деактивирована.";
                 break;
-            case "delete":
-                if (await HasDependents(row))
-                {
-                    TempData["Notice"] = "Запись связана с другими данными. Вы можете деактивировать её.";
-                    return RedirectToAction(nameof(Index), new { section });
-                }
-                db.Remove(row);
-                TempData["Notice"] = "Запись удалена.";
-                break;
             default:
                 return BadRequest();
         }
@@ -182,7 +149,7 @@ public sealed class CatalogController(SportDb db) : Controller
 
     private async Task<CatalogEditor> Editor(CatalogSection section, CatalogItem row) =>
         new(section, row.Id, row.Active, section.Fields.ToDictionary(x => x.Name, x => x.Values(row)),
-            await LoadChoices(section, row), row is Discipline && await UsedInResult(row));
+            await LoadChoices(section, row), row is Discipline && await db.Results.AnyAsync(x => x.DisciplineId == row.Id));
 
     private async Task<Dictionary<string, List<CatalogItem>>> LoadChoices(CatalogSection section, CatalogItem? row = null)
     {
@@ -256,30 +223,5 @@ public sealed class CatalogController(SportDb db) : Controller
         if (duplicate) ModelState.AddModelError("Name", "Такая запись уже существует.");
         if (row is Country country && await db.Countries.AnyAsync(x => x.Id != country.Id && x.Code == country.Code))
             ModelState.AddModelError("Code", "Этот код уже используется.");
-    }
-
-    private Task<bool> UsedInResult(CatalogItem row) => row switch
-    {
-        Country => db.Results.AnyAsync(x => x.CountryId == row.Id),
-        Team => db.Results.AnyAsync(x => x.TeamId == row.Id),
-        Discipline => db.Results.AnyAsync(x => x.DisciplineId == row.Id),
-        Athlete => db.Results.AnyAsync(x => x.AthleteId == row.Id),
-        Coach => db.Results.AnyAsync(x => x.CoachId == row.Id),
-        Competition => db.Results.AnyAsync(x => x.CompetitionId == row.Id),
-        _ => Task.FromResult(false)
-    };
-
-    private async Task<bool> HasDependents(CatalogItem row)
-    {
-        if (await UsedInResult(row)) return true;
-
-        return row switch
-        {
-            Coach => await db.StaffAccounts.AnyAsync(x => x.CoachId == row.Id),
-            Country => await db.Teams.AnyAsync(x => x.CountryId == row.Id),
-            Team => await db.Athletes.AnyAsync(x => x.Teams.Any(team => team.Id == row.Id))
-                || await db.Coaches.AnyAsync(x => x.Teams.Any(team => team.Id == row.Id)),
-            _ => false
-        };
     }
 }

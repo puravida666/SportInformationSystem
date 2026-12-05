@@ -1,0 +1,33 @@
+@model CatalogDeletion
+@{ ViewData["Title"] = "Удаление записи"; }
+<a class="back" asp-action="Index" asp-route-section="@Model.Section.Key">← @Model.Section.Title</a>
+<div class="page-heading"><h1>Удалить «@Model.Name»?</h1></div>
+<form class="panel form-panel" asp-action="ConfirmDeletion" asp-route-section="@Model.Section.Key" asp-route-id="@Model.Id" method="post">
+    @if (ViewBag.DeletionChanged == true)
+    {
+        <p role="alert">Связанные записи изменились. Проверьте обновлённый список перед удалением.</p>
+    }
+    <p>Запись будет удалена без возможности восстановления.</p>
+    @if (Model.Counts.Rows.Any(row => row.Count > 0))
+    {
+        <p>Вместе с ней будут удалены:</p>
+        <ul>
+            @foreach (var row in Model.Counts.Rows.Where(row => row.Count > 0))
+            {
+                <li>@row.Label — @row.Count</li>
+            }
+        </ul>
+    }
+    @if (Model.Counts.Records > 0)
+    {
+        <p class="muted">Если удаляется действующий рекорд, его определят заново по оставшимся результатам дисциплины.</p>
+    }
+    @foreach (var row in Model.Counts.Rows)
+    {
+        <input type="hidden" name="@row.Field" value="@row.Count" />
+    }
+    <div class="form-actions">
+        <button class="delete-button" type="submit">Удалить полностью</button>
+        <a class="quiet" asp-action="Index" asp-route-section="@Model.Section.Key">Отмена</a>
+    </div>
+</form>
