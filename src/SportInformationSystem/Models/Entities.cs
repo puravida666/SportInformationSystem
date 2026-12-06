@@ -16,6 +16,11 @@ public abstract class NamedItem : CatalogItem
 
 public sealed class Country : NamedItem
 {
+    public const string RussianCode = "RUS";
+    public const string RussianAlpha2Code = "RU";
+
+    public bool IsRussia => Code is RussianCode or RussianAlpha2Code;
+
     [MaxLength(3)]
     public string Code { get; set; } = "";
 }
@@ -85,8 +90,8 @@ public sealed class SportResult
     public int Id { get; set; }
     public int AthleteId { get; set; }
     public Athlete Athlete { get; set; } = null!;
-    public int CoachId { get; set; }
-    public Coach Coach { get; set; } = null!;
+    public int? CoachId { get; set; }
+    public Coach? Coach { get; set; }
     public int TeamId { get; set; }
     public Team Team { get; set; } = null!;
     public int CountryId { get; set; }

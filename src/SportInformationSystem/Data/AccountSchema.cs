@@ -29,6 +29,8 @@ internal static class AccountSchema
             END
             """);
         await db.Database.ExecuteSqlRawAsync("""
+            IF COLUMNPROPERTY(OBJECT_ID(N'dbo.Results'), N'CoachId', 'AllowsNull') = 0
+                ALTER TABLE dbo.Results ALTER COLUMN CoachId int NULL;
             IF COL_LENGTH(N'dbo.Teams', N'National') IS NULL
                 ALTER TABLE dbo.Teams ADD [National] bit NOT NULL DEFAULT (0);
             IF COL_LENGTH(N'dbo.Competitions', N'International') IS NULL

@@ -5,7 +5,7 @@
 }
 <div class="page-heading">
     <h1>@ViewData["Title"]</h1>
-    @if (Model.IsCoach)
+    @if (User.IsInRole(Workspace.Admin))
     {
         <a class="button" asp-action="Create">Внести результат</a>
     }

@@ -53,26 +53,23 @@ public sealed class ResultsController(SportDb db) : Controller
             await Disciplines().ToListAsync(), disciplineId));
     }
 
-    [Authorize(Roles = Workspace.Coach)]
+    [Authorize(Roles = Workspace.Admin)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
         return View(await Editor(new ResultInput()));
     }
 
-    [Authorize(Roles = Workspace.Coach)]
+    [Authorize(Roles = Workspace.Admin)]
     [HttpPost]
     public async Task<IActionResult> Create(ResultInput input)
     {
 
 
         await using var transaction = await db.BeginWriteAsync();
-        var coach = await db.Coaches.SingleOrDefaultAsync(x => x.Id == PersonId && x.Active);
-        if (coach is null) return RedirectToAction("Index", "Home");
-
-        var athlete = await EligibleAthletes().SingleOrDefaultAsync(x => x.Active && x.Id == input.AthleteId);
+        var athlete = await RussianAthletes().SingleOrDefaultAsync(x => x.Id == input.AthleteId);
         if (athlete is null)
-            ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена своей команды.");
+            ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена российской команды.");
 
         var discipline = await Disciplines().SingleOrDefaultAsync(x => x.Id == input.DisciplineId && x.Active && x.Sport.Active);
         if (discipline is null)
@@ -98,14 +95,14 @@ public sealed class ResultsController(SportDb db) : Controller
         Team? team = null;
         if (athlete is not null && discipline is not null && competition is not null && input.TeamId > 0)
         {
-            team = await CoachTeams().SingleOrDefaultAsync(x => x.Id == input.TeamId
+            team = await RussianTeams().SingleOrDefaultAsync(x => x.Id == input.TeamId
                 && x.National == competition.International
                 && x.Sports.Any(sport => sport.Id == discipline.SportId)
                 && db.Athletes.Any(a => a.Id == athlete.Id && a.Teams.Contains(x)));
             if (team is null)
                 ModelState.AddModelError(nameof(input.TeamId), competition.International
-                    ? "Выберите сборную спортсмена из своих команд для этой дисциплины."
-                    : "Выберите клуб спортсмена из своих команд для этой дисциплины.");
+                    ? "Выберите российскую сборную спортсмена для этой дисциплины."
+                    : "Выберите российский клуб спортсмена для этой дисциплины.");
         }
         if (!ModelState.IsValid)
             return View(await Editor(input));
@@ -113,7 +110,6 @@ public sealed class ResultsController(SportDb db) : Controller
         var result = new SportResult
         {
             AthleteId = athlete!.Id, AthleteName = athlete.FullName,
-            CoachId = coach.Id, CoachName = coach.FullName,
             TeamId = team!.Id, TeamName = team.Name, CountryId = team.CountryId, CountryName = team.Country.Name,
             SportId = discipline!.SportId, SportName = discipline.Sport.Name,
             DisciplineId = discipline.Id, DisciplineName = discipline.Name, Unit = discipline.Unit,
@@ -161,18 +157,22 @@ public sealed class ResultsController(SportDb db) : Controller
     private IOrderedQueryable<Discipline> Disciplines() =>
         db.Disciplines.AsNoTracking().Include(x => x.Sport).OrderBy(x => x.Sport.Name).ThenBy(x => x.Name);
 
-    private IQueryable<Team> CoachTeams()
+    private IQueryable<Team> RussianTeams() =>
+        db.Teams.AsNoTracking().Include(x => x.Country).Include(x => x.Sports)
+            .Where(x => x.Active && x.Country.Active
+                && (x.Country.Code == Country.RussianCode || x.Country.Code == Country.RussianAlpha2Code));
+
+    private IQueryable<Athlete> RussianAthletes()
     {
-        var coachId = PersonId;
-        return db.Teams.AsNoTracking().Include(x => x.Country).Include(x => x.Sports)
-            .Where(x => x.Active && x.Country.Active && db.Coaches.Any(c => c.Id == coachId && c.Teams.Contains(x)));
+        var teamIds = RussianTeams().Select(x => x.Id);
+        return db.Athletes.AsNoTracking().Where(x => x.Active && x.Teams.Any(team => teamIds.Contains(team.Id)));
     }
 
     private async Task<ResultEditor> Editor(ResultInput input) => new(input,
-        await EligibleAthletes().Include(x => x.Teams).Where(x => x.Active).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
+        await RussianAthletes().Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
         await Disciplines().Where(x => x.Active && x.Sport.Active).ToListAsync(),
         await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync(),
-        await CoachTeams().OrderBy(x => x.Name).ToListAsync());
+        await RussianTeams().OrderBy(x => x.Name).ToListAsync());
 
     private async Task<Competition?> FindCompetition(ResultInput input)
     {

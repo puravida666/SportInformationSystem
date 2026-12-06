@@ -61,6 +61,8 @@ public sealed class CatalogController(SportDb db) : Controller
         if (row is Country country)
         {
             country.Code = country.Code.ToUpperInvariant();
+            if (id == 0 && !country.IsRussia)
+                ModelState.AddModelError("Code", "Для новых записей доступна только Россия. Укажите RUS или RU.");
             if (!Regex.IsMatch(country.Code, "^[A-Z]{2,3}$"))
                 ModelState.AddModelError("Code", "Укажите 2–3 латинские буквы.");
         }
@@ -158,6 +160,19 @@ public sealed class CatalogController(SportDb db) : Controller
         {
             var selected = row is null ? [] : field.Values(row);
             var options = await CatalogSection.Find(field.Source)!.Load(db, null);
+            if (row is Team && field.Name == "CountryId")
+                options = options.Where(x => x is Country { IsRussia: true }
+                    || selected.Contains(x.Id.ToString(CultureInfo.InvariantCulture))).ToList();
+
+            if (row is Person && field.Name == "Teams")
+            {
+                var russianTeams = await db.Teams.Where(x => x.Country.Active
+                    && (x.Country.Code == Country.RussianCode || x.Country.Code == Country.RussianAlpha2Code))
+                    .Select(x => x.Id).ToListAsync();
+                options = options.Where(x => russianTeams.Contains(x.Id)
+                    || selected.Contains(x.Id.ToString(CultureInfo.InvariantCulture))).ToList();
+            }
+
             choices[field.Name] = options
                 .Where(x => row is null || x.Active || selected.Contains(x.Id.ToString(CultureInfo.InvariantCulture)))
                 .OrderBy(CatalogSection.Caption).ToList();
@@ -221,7 +236,9 @@ public sealed class CatalogController(SportDb db) : Controller
             _ => false
         };
         if (duplicate) ModelState.AddModelError("Name", "Такая запись уже существует.");
-        if (row is Country country && await db.Countries.AnyAsync(x => x.Id != country.Id && x.Code == country.Code))
-            ModelState.AddModelError("Code", "Этот код уже используется.");
+        if (row is Country country && await db.Countries.AnyAsync(x => x.Id != country.Id &&
+            (x.Code == country.Code || (country.IsRussia &&
+                (x.Code == Country.RussianCode || x.Code == Country.RussianAlpha2Code)))))
+            ModelState.AddModelError("Code", "Этот код страны уже используется.");
     }
 }

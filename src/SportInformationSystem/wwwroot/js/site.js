@@ -60,8 +60,8 @@ if (athlete && discipline && competition && team && teamHelp && level) {
         teamHelp.textContent = !athlete.value || !sport
             ? "Сначала выберите спортсмена и дисциплину."
             : national === "true"
-                ? (available ? "Международный старт — сборная." : "У спортсмена нет подходящей сборной среди ваших команд.")
-                : (available ? "Внутренний старт — клуб." : "У спортсмена нет подходящего клуба среди ваших команд.");
+                ? (available ? "Международный старт — сборная." : "У спортсмена нет подходящей российской сборной.")
+                : (available ? "Внутренний старт — клуб." : "У спортсмена нет подходящего российского клуба.");
     };
     [athlete, discipline, competition, level].forEach(input => input.addEventListener("change", filterTeams));
     filterTeams();
