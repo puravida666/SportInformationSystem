@@ -18,6 +18,7 @@ public sealed record CatalogField(string Name, string Label, string Kind, int Li
         int id when id > 0 => [id.ToString(CultureInfo.InvariantCulture)],
         int => [],
         bool value => [value ? "true" : "false"],
+        CompetitionCategory category => [category.ToString()],
         IList items => items.Cast<CatalogItem>().Select(x => x.Id.ToString(CultureInfo.InvariantCulture)).ToArray(),
         string value => [value],
         _ => []
@@ -42,7 +43,8 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
             Flag("National", "Тип команды", "Сборная", "Клуб"),
             new("Sports", "Виды спорта", "multi", Source: "sports")
         ], "Sports"),
-        Define<Athlete>("athletes", "Спортсмены", PersonFields("Rank", "Звание"), "Teams"),
+        Define<Athlete>("athletes", "Спортсмены",
+            [.. PersonFields("Rank", "Звание"), new("Category", "Категория", "category")], "Teams"),
         Define<Coach>("coaches", "Тренеры", PersonFields("Qualification", "Квалификация"), "Teams"),
         Define<Competition>("competitions", "Соревнования",
         [Text("Name", "Название", 120), new("Date", "Дата проведения", "date"), Text("Venue", "Место проведения", 160),

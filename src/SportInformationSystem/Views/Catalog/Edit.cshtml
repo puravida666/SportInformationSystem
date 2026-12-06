@@ -40,6 +40,16 @@
                     <option value="false" selected="@(value == "false")">@field.FalseLabel</option>
                 </select>
             }
+            else if (field.Kind == "category")
+            {
+                <select id="@field.Name" name="@field.Name" required>
+                    <option value="">Выберите категорию</option>
+                    @foreach (var category in CompetitionCategories.Classified)
+                    {
+                        <option value="@category" selected="@(value == category.ToString())">@category.Label()</option>
+                    }
+                </select>
+            }
             else if (field.Kind == "select")
             {
                 <select id="@field.Name" name="@field.Name" disabled="@locked" required>

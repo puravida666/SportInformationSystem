@@ -13,6 +13,7 @@ public sealed class ResultInput
     [Range(1, int.MaxValue, ErrorMessage = "Выберите команду, за которую выступал спортсмен.")]
     public int TeamId { get; set; }
     public bool International { get; set; }
+    public CompetitionCategory Category { get; set; }
 
     [StringLength(120, ErrorMessage = "Название не должно превышать 120 символов.")]
     public string? CompetitionName { get; set; }
@@ -49,6 +50,7 @@ public sealed class ResultFilter
     public DateOnly? To { get; set; }
     public int AthleteId { get; set; }
     public int SportId { get; set; }
+    public CompetitionCategory? Category { get; set; }
     public int DisciplineId { get; set; }
 }
 
@@ -60,4 +62,4 @@ public sealed record ResultEditor(ResultInput Input, IReadOnlyList<Athlete> Athl
     IReadOnlyList<Team> Teams);
 
 public sealed record RecordsPage(bool CurrentOnly, IReadOnlyList<Record> Rows,
-    IReadOnlyList<Discipline> Disciplines, int DisciplineId);
+    IReadOnlyList<Discipline> Disciplines, int DisciplineId, CompetitionCategory? Category);

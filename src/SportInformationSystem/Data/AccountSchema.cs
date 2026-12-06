@@ -46,6 +46,22 @@ internal static class AccountSchema
                 EXEC(N'UPDATE r SET CountryName = c.Name FROM dbo.Results r JOIN dbo.Countries c ON r.CountryId = c.Id');
             END;
             """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH(N'dbo.Athletes', N'Category') IS NULL
+                ALTER TABLE dbo.Athletes ADD Category int NOT NULL DEFAULT (0);
+            IF COL_LENGTH(N'dbo.Results', N'Category') IS NULL
+                ALTER TABLE dbo.Results ADD Category int NOT NULL DEFAULT (0);
+            IF COL_LENGTH(N'dbo.Records', N'Category') IS NULL
+                ALTER TABLE dbo.Records ADD Category int NOT NULL DEFAULT (0);
+
+            IF EXISTS (SELECT 1 FROM sys.indexes
+                       WHERE object_id = OBJECT_ID(N'dbo.Records') AND name = N'IX_Records_DisciplineId')
+                DROP INDEX IX_Records_DisciplineId ON dbo.Records;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes
+                           WHERE object_id = OBJECT_ID(N'dbo.Records') AND name = N'IX_Records_DisciplineId_Category')
+                EXEC(N'CREATE UNIQUE INDEX IX_Records_DisciplineId_Category
+                       ON dbo.Records(DisciplineId, Category) WHERE [Current] = 1');
+            """);
         await transaction.CommitAsync();
     }
 }

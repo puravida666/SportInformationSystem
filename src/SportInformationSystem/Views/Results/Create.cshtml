@@ -7,7 +7,7 @@
 <div class="page-heading"><h1>Внести результат</h1></div>
 @if (Model.Athletes.Count == 0 || Model.Disciplines.Count == 0)
 {
-    <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в подходящих командах." : "Нет активных дисциплин.")</div>
+    <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в подходящих командах. Проверьте, указана ли категория в анкетах." : "Нет активных дисциплин.")</div>
 }
 else
 {
@@ -60,12 +60,23 @@ else
             @Html.ValidationMessage("DisciplineId")
         </div>
         <div class="field">
+            <label for="Category">Зачёт</label>
+            <select id="Category" name="Category" required>
+                <option value="">Выберите зачёт</option>
+                @foreach (var category in CompetitionCategories.Classified)
+                {
+                    <option value="@category" selected="@(input.Category == category)">@category.Label()</option>
+                }
+            </select>
+            @Html.ValidationMessage("Category")
+        </div>
+        <div class="field">
             <label for="AthleteId">Спортсмен</label>
             <select id="AthleteId" name="AthleteId" required aria-describedby="athlete-help">
                 <option value="">Выберите спортсмена</option>
                 @foreach (var athlete in Model.Athletes)
                 {
-                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)" data-teams="@string.Join(',', athlete.Teams.Select(team => team.Id))">@athlete.FullName</option>
+                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)" data-category="@athlete.Category" data-teams="@string.Join(',', athlete.Teams.Select(team => team.Id))">@athlete.FullName</option>
                 }
             </select>
             <small id="athlete-help" aria-live="polite"></small>

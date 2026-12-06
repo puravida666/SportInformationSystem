@@ -43,7 +43,8 @@ const athleteHelp = document.querySelector("#athlete-help");
 const team = document.querySelector("#TeamId");
 const teamHelp = document.querySelector("#team-help");
 const level = document.querySelector("#International");
-if (athlete && athleteHelp && discipline && competition && team && teamHelp && level) {
+const category = document.querySelector("#Category");
+if (athlete && athleteHelp && discipline && competition && team && teamHelp && level && category) {
     const teamOptions = Array.from(team.options).slice(1);
     const athleteOptions = Array.from(athlete.options).slice(1);
 
@@ -58,7 +59,8 @@ if (athlete && athleteHelp && discipline && competition && team && teamHelp && l
 
         let activeAthletes = 0;
         for (const option of athleteOptions) {
-            const matches = option.dataset.teams.split(",").some(id => eligibleTeams.has(id));
+            const matches = option.dataset.category === category.value
+                && option.dataset.teams.split(",").some(id => eligibleTeams.has(id));
             option.hidden = !matches;
             option.disabled = !matches;
             if (matches) activeAthletes++;
@@ -73,13 +75,11 @@ if (athlete && athleteHelp && discipline && competition && team && teamHelp && l
         }
         if (team.selectedOptions[0]?.disabled) team.value = "";
 
-        athleteHelp.textContent = !sport ? "Сначала выберите дисциплину."
-            : activeAthletes ? ""
-                : national === "true" ? "В этой дисциплине пока нет спортсменов в сборных."
-                    : "В этой дисциплине пока нет спортсменов российских клубов.";
+        athleteHelp.textContent = !sport || !category.value ? "Сначала выберите дисциплину и зачёт."
+            : activeAthletes ? "" : "В подходящих командах пока нет спортсменов этой категории.";
         teamHelp.textContent = !athlete.value ? "Сначала выберите спортсмена."
             : national === "true" ? "Международный старт — сборная." : "Внутренний старт — российский клуб.";
     };
-    [athlete, discipline, competition, level].forEach(input => input.addEventListener("change", filterParticipants));
+    [athlete, discipline, competition, level, category].forEach(input => input.addEventListener("change", filterParticipants));
     filterParticipants();
 }

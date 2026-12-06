@@ -27,6 +27,7 @@ public sealed class ResultsController(SportDb db) : Controller
         if (filter.SportId > 0) results = results.Where(x => x.SportId == filter.SportId);
         if (filter.DisciplineId > 0)
             results = results.Where(x => x.DisciplineId == filter.DisciplineId);
+        if (filter.Category is { } category) results = results.Where(x => x.Category == category);
         if (filter.From is { } from) results = results.Where(x => x.Date >= from);
         if (filter.To is { } to) results = results.Where(x => x.Date <= to);
         if (filter.From > filter.To)
@@ -40,7 +41,7 @@ public sealed class ResultsController(SportDb db) : Controller
             await Disciplines().ToListAsync(), Role == Workspace.Coach));
     }
 
-    public async Task<IActionResult> Records(bool currentOnly = true, int disciplineId = 0)
+    public async Task<IActionResult> Records(bool currentOnly = true, int disciplineId = 0, CompetitionCategory? category = null)
     {
 
         var visible = VisibleResults();
@@ -48,9 +49,10 @@ public sealed class ResultsController(SportDb db) : Controller
             .Where(x => visible.Any(result => result.Id == x.SportResultId));
         if (currentOnly) query = query.Where(x => x.Current);
         if (disciplineId > 0) query = query.Where(x => x.DisciplineId == disciplineId);
+        if (category is not null) query = query.Where(x => x.Category == category);
         return View(new RecordsPage(currentOnly,
             await query.OrderByDescending(x => x.RegisteredAt).ThenByDescending(x => x.Id).ToListAsync(),
-            await Disciplines().ToListAsync(), disciplineId));
+            await Disciplines().ToListAsync(), disciplineId, category));
     }
 
     [Authorize(Roles = Workspace.Admin)]
@@ -67,9 +69,12 @@ public sealed class ResultsController(SportDb db) : Controller
 
 
         await using var transaction = await db.BeginWriteAsync();
+        if (!CompetitionCategories.Classified.Contains(input.Category))
+            ModelState.AddModelError(nameof(input.Category), "Выберите мужской или женский зачёт.");
+
         var athlete = await CompetitionAthletes().SingleOrDefaultAsync(x => x.Id == input.AthleteId);
-        if (athlete is null)
-            ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена подходящей команды.");
+        if (athlete is null || athlete.Category != input.Category)
+            ModelState.AddModelError(nameof(input.AthleteId), "Выберите спортсмена выбранной категории.");
 
         var discipline = await Disciplines().SingleOrDefaultAsync(x => x.Id == input.DisciplineId && x.Active && x.Sport.Active);
         if (discipline is null)
@@ -114,10 +119,10 @@ public sealed class ResultsController(SportDb db) : Controller
             SportId = discipline!.SportId, SportName = discipline.Sport.Name,
             DisciplineId = discipline.Id, DisciplineName = discipline.Name, Unit = discipline.Unit,
             Competition = competition!, CompetitionName = competition!.Name, Venue = competition.Venue,
-            Date = competition.Date, Value = value
+            Date = competition.Date, Value = value, Category = input.Category
         };
         var previous = await db.Records.Include(x => x.SportResult)
-            .SingleOrDefaultAsync(x => x.DisciplineId == discipline.Id && x.Current);
+            .SingleOrDefaultAsync(x => x.DisciplineId == discipline.Id && x.Category == input.Category && x.Current);
         var isRecord = previous is null || (discipline.LowerIsBetter ? value < previous.Value : value > previous.Value);
         if (isRecord && previous is not null)
         {
@@ -129,7 +134,7 @@ public sealed class ResultsController(SportDb db) : Controller
         if (isRecord)
             db.Records.Add(new Record
             {
-                DisciplineId = discipline.Id, SportResult = result, RegisteredAt = DateTimeOffset.UtcNow
+                DisciplineId = discipline.Id, SportResult = result, Category = input.Category, RegisteredAt = DateTimeOffset.UtcNow
             });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -169,7 +174,7 @@ public sealed class ResultsController(SportDb db) : Controller
     }
 
     private async Task<ResultEditor> Editor(ResultInput input) => new(input,
-        await CompetitionAthletes().Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
+        await CompetitionAthletes().Where(x => x.Category != CompetitionCategory.Unspecified).Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
         await Disciplines().Where(x => x.Active && x.Sport.Active).ToListAsync(),
         await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync(),
         await CompetitionTeams().OrderBy(x => x.Name).ToListAsync());

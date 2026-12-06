@@ -182,6 +182,11 @@ public sealed class CatalogController(SportDb db) : Controller
                     date.Year < 1800 || (row is Person && date > DateOnly.FromDateTime(DateTime.Today))) return false;
                 property.SetValue(row, date);
                 return true;
+            case "category":
+                if (!Enum.TryParse<CompetitionCategory>(value, out var category)
+                    || !CompetitionCategories.Classified.Contains(category)) return false;
+                property.SetValue(row, category);
+                return true;
             case "flag":
                 if (!bool.TryParse(value, out var direction)) return false;
                 property.SetValue(row, direction);

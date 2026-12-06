@@ -66,6 +66,8 @@ public abstract class Person : CatalogItem
 
 public sealed class Athlete : Person
 {
+    public CompetitionCategory Category { get; set; }
+
     [MaxLength(120)]
     public string Rank { get; set; } = "";
 }
@@ -103,6 +105,7 @@ public sealed class SportResult
     public int CompetitionId { get; set; }
     public Competition Competition { get; set; } = null!;
     public Record? Record { get; set; }
+    public CompetitionCategory Category { get; set; }
     public decimal Value { get; set; }
     public DateOnly Date { get; set; }
 
@@ -148,6 +151,7 @@ public sealed class Record
     public Discipline Discipline { get; set; } = null!;
     public int SportResultId { get; set; }
     public SportResult SportResult { get; set; } = null!;
+    public CompetitionCategory Category { get; set; }
     public bool Current { get; set; } = true;
     public DateTimeOffset RegisteredAt { get; set; }
     public decimal Value => SportResult.Value;

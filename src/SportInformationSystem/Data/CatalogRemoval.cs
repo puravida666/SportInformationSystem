@@ -84,8 +84,8 @@ internal sealed class CatalogRemoval
     // The caller holds the shared write lock for all catalog and record changes.
     public async Task DeleteAsync(CatalogDeletionCounts counts)
     {
-        var affectedDisciplines = counts.Records > 0
-            ? await records.Where(x => x.Current).Select(x => x.DisciplineId).Distinct().ToListAsync()
+        var affectedCategories = counts.Records > 0
+            ? await records.Where(x => x.Current).Select(x => new { x.DisciplineId, x.Category }).Distinct().ToListAsync()
             : [];
 
         if (counts.Records > 0) await records.ExecuteDeleteAsync();
@@ -123,10 +123,10 @@ internal sealed class CatalogRemoval
                 break;
         }
 
-        foreach (var disciplineId in affectedDisciplines)
+        foreach (var category in affectedCategories)
         {
             var best = await db.Results.Include(x => x.Record)
-                .Where(x => x.DisciplineId == disciplineId)
+                .Where(x => x.DisciplineId == category.DisciplineId && x.Category == category.Category)
                 .OrderBy(x => x.Discipline.LowerIsBetter ? x.Value : -x.Value).ThenBy(x => x.Id)
                 .FirstOrDefaultAsync();
             if (best is null) continue;
@@ -135,10 +135,11 @@ internal sealed class CatalogRemoval
             else
                 db.Records.Add(new Record
                 {
-                    DisciplineId = disciplineId, SportResultId = best.Id, RegisteredAt = DateTimeOffset.UtcNow
+                    DisciplineId = category.DisciplineId, Category = category.Category,
+                    SportResultId = best.Id, RegisteredAt = DateTimeOffset.UtcNow
                 });
         }
 
-        if (affectedDisciplines.Count > 0) await db.SaveChangesAsync();
+        if (affectedCategories.Count > 0) await db.SaveChangesAsync();
     }
 }

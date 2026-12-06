@@ -40,6 +40,7 @@ else
                                 .Where(item => values.Contains(item.Id.ToString())).Select(CatalogSection.Caption)),
                             "date" when values.Length > 0 => DateOnly.ParseExact(values[0], "yyyy-MM-dd").ToString("dd.MM.yyyy"),
                             "flag" => values[0] == "true" ? field.TrueLabel : field.FalseLabel,
+                            "category" => Enum.Parse<CompetitionCategory>(values[0]).Label(),
                             _ => values.FirstOrDefault() ?? ""
                         };
                         <td>@(string.IsNullOrEmpty(display) ? "—" : display)</td>
