@@ -67,9 +67,9 @@ public sealed class ResultsController(SportDb db) : Controller
 
 
         await using var transaction = await db.BeginWriteAsync();
-        var athlete = await RussianAthletes().SingleOrDefaultAsync(x => x.Id == input.AthleteId);
+        var athlete = await CompetitionAthletes().SingleOrDefaultAsync(x => x.Id == input.AthleteId);
         if (athlete is null)
-            ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена российской команды.");
+            ModelState.AddModelError(nameof(input.AthleteId), "Выберите активного спортсмена подходящей команды.");
 
         var discipline = await Disciplines().SingleOrDefaultAsync(x => x.Id == input.DisciplineId && x.Active && x.Sport.Active);
         if (discipline is null)
@@ -95,13 +95,13 @@ public sealed class ResultsController(SportDb db) : Controller
         Team? team = null;
         if (athlete is not null && discipline is not null && competition is not null && input.TeamId > 0)
         {
-            team = await RussianTeams().SingleOrDefaultAsync(x => x.Id == input.TeamId
+            team = await CompetitionTeams().SingleOrDefaultAsync(x => x.Id == input.TeamId
                 && x.National == competition.International
                 && x.Sports.Any(sport => sport.Id == discipline.SportId)
                 && db.Athletes.Any(a => a.Id == athlete.Id && a.Teams.Contains(x)));
             if (team is null)
                 ModelState.AddModelError(nameof(input.TeamId), competition.International
-                    ? "Выберите российскую сборную спортсмена для этой дисциплины."
+                    ? "Выберите сборную спортсмена для этой дисциплины."
                     : "Выберите российский клуб спортсмена для этой дисциплины.");
         }
         if (!ModelState.IsValid)
@@ -157,22 +157,22 @@ public sealed class ResultsController(SportDb db) : Controller
     private IOrderedQueryable<Discipline> Disciplines() =>
         db.Disciplines.AsNoTracking().Include(x => x.Sport).OrderBy(x => x.Sport.Name).ThenBy(x => x.Name);
 
-    private IQueryable<Team> RussianTeams() =>
+    private IQueryable<Team> CompetitionTeams() =>
         db.Teams.AsNoTracking().Include(x => x.Country).Include(x => x.Sports)
             .Where(x => x.Active && x.Country.Active
-                && (x.Country.Code == Country.RussianCode || x.Country.Code == Country.RussianAlpha2Code));
+                && (x.National || x.Country.Code == Country.RussianCode || x.Country.Code == Country.RussianAlpha2Code));
 
-    private IQueryable<Athlete> RussianAthletes()
+    private IQueryable<Athlete> CompetitionAthletes()
     {
-        var teamIds = RussianTeams().Select(x => x.Id);
+        var teamIds = CompetitionTeams().Select(x => x.Id);
         return db.Athletes.AsNoTracking().Where(x => x.Active && x.Teams.Any(team => teamIds.Contains(team.Id)));
     }
 
     private async Task<ResultEditor> Editor(ResultInput input) => new(input,
-        await RussianAthletes().Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
+        await CompetitionAthletes().Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
         await Disciplines().Where(x => x.Active && x.Sport.Active).ToListAsync(),
         await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync(),
-        await RussianTeams().OrderBy(x => x.Name).ToListAsync());
+        await CompetitionTeams().OrderBy(x => x.Name).ToListAsync());
 
     private async Task<Competition?> FindCompetition(ResultInput input)
     {

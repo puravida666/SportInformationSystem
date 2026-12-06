@@ -39,30 +39,47 @@ if (competition && newCompetition) {
 }
 
 const athlete = document.querySelector("#AthleteId");
+const athleteHelp = document.querySelector("#athlete-help");
 const team = document.querySelector("#TeamId");
 const teamHelp = document.querySelector("#team-help");
 const level = document.querySelector("#International");
-if (athlete && discipline && competition && team && teamHelp && level) {
-    const filterTeams = () => {
+if (athlete && athleteHelp && discipline && competition && team && teamHelp && level) {
+    const teamOptions = Array.from(team.options).slice(1);
+    const athleteOptions = Array.from(athlete.options).slice(1);
+
+    const filterParticipants = () => {
         const national = competition.value === "0" ? level.value
             : competition.selectedOptions[0].dataset.international;
-        const membership = athlete.selectedOptions[0]?.dataset.teams?.split(",") ?? [];
         const sport = discipline.selectedOptions[0]?.dataset.sport;
-        let available = 0;
-        for (const option of Array.from(team.options).slice(1)) {
-            const matches = membership.includes(option.value) && option.dataset.national === national
-                && option.dataset.sports.split(",").includes(sport);
+        const eligibleTeams = new Set(teamOptions
+            .filter(option => option.dataset.national === national
+                && option.dataset.sports.split(",").includes(sport))
+            .map(option => option.value));
+
+        let activeAthletes = 0;
+        for (const option of athleteOptions) {
+            const matches = option.dataset.teams.split(",").some(id => eligibleTeams.has(id));
             option.hidden = !matches;
             option.disabled = !matches;
-            if (matches) available++;
+            if (matches) activeAthletes++;
+        }
+        if (athlete.selectedOptions[0]?.disabled) athlete.value = "";
+
+        const membership = athlete.selectedOptions[0]?.dataset.teams?.split(",") ?? [];
+        for (const option of teamOptions) {
+            const matches = eligibleTeams.has(option.value) && membership.includes(option.value);
+            option.hidden = !matches;
+            option.disabled = !matches;
         }
         if (team.selectedOptions[0]?.disabled) team.value = "";
-        teamHelp.textContent = !athlete.value || !sport
-            ? "Сначала выберите спортсмена и дисциплину."
-            : national === "true"
-                ? (available ? "Международный старт — сборная." : "У спортсмена нет подходящей российской сборной.")
-                : (available ? "Внутренний старт — клуб." : "У спортсмена нет подходящего российского клуба.");
+
+        athleteHelp.textContent = !sport ? "Сначала выберите дисциплину."
+            : activeAthletes ? ""
+                : national === "true" ? "В этой дисциплине пока нет спортсменов в сборных."
+                    : "В этой дисциплине пока нет спортсменов российских клубов.";
+        teamHelp.textContent = !athlete.value ? "Сначала выберите спортсмена."
+            : national === "true" ? "Международный старт — сборная." : "Внутренний старт — российский клуб.";
     };
-    [athlete, discipline, competition, level].forEach(input => input.addEventListener("change", filterTeams));
-    filterTeams();
+    [athlete, discipline, competition, level].forEach(input => input.addEventListener("change", filterParticipants));
+    filterParticipants();
 }

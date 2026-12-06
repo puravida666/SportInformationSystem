@@ -7,57 +7,11 @@
 <div class="page-heading"><h1>Внести результат</h1></div>
 @if (Model.Athletes.Count == 0 || Model.Disciplines.Count == 0)
 {
-    <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в российских командах." : "Нет активных дисциплин.")</div>
+    <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в подходящих командах." : "Нет активных дисциплин.")</div>
 }
 else
 {
     <form class="panel form-panel" asp-action="Create" method="post">
-        <div class="field">
-            <label for="AthleteId">Спортсмен</label>
-            <select id="AthleteId" name="AthleteId" required>
-                <option value="">Выберите спортсмена</option>
-                @foreach (var athlete in Model.Athletes)
-                {
-                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)" data-teams="@string.Join(',', athlete.Teams.Select(team => team.Id))">@athlete.FullName</option>
-                }
-            </select>
-            @Html.ValidationMessage("AthleteId")
-        </div>
-        <div class="field">
-            <label for="DisciplineId">Дисциплина</label>
-            <select id="DisciplineId" name="DisciplineId" required aria-describedby="discipline-details">
-                <option value="">Выберите дисциплину</option>
-                @foreach (var discipline in Model.Disciplines)
-                {
-                    <option value="@discipline.Id" selected="@(input.DisciplineId == discipline.Id)"
-                        data-sport="@discipline.SportId" data-unit="@discipline.Unit" data-duration="@(ResultValue.IsDuration(discipline.Unit) ? "true" : "false")" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
-                }
-            </select>
-            <small id="discipline-details" aria-live="polite"></small>
-            @Html.ValidationMessage("DisciplineId")
-        </div>
-        <div class="field" id="number-result">
-            <label for="Value">Значение результата</label>
-            <input type="text" inputmode="decimal" id="Value" name="Value" value="@input.Value" maxlength="24" required />
-        </div>
-        <fieldset id="duration-result" hidden disabled>
-            <legend>Время</legend>
-            <div class="duration-inputs">
-                <label for="Hours">Часы
-                    <input type="text" inputmode="numeric" id="Hours" name="Hours" value="@input.Hours" maxlength="9" placeholder="0" />
-                    @Html.ValidationMessage("Hours")
-                </label>
-                <label for="Minutes">Минуты
-                    <input type="text" inputmode="numeric" id="Minutes" name="Minutes" value="@input.Minutes" maxlength="2" placeholder="00" />
-                    @Html.ValidationMessage("Minutes")
-                </label>
-                <label for="Seconds">Секунды
-                    <input type="text" inputmode="decimal" id="Seconds" name="Seconds" value="@input.Seconds" maxlength="9" placeholder="00" />
-                    @Html.ValidationMessage("Seconds")
-                </label>
-            </div>
-        </fieldset>
-        <div class="result-value-error">@Html.ValidationMessage("Value")</div>
         <div class="field">
             <label for="CompetitionId">Соревнование</label>
             <select id="CompetitionId" name="CompetitionId">
@@ -93,6 +47,31 @@ else
             </div>
         </fieldset>
         <div class="field">
+            <label for="DisciplineId">Дисциплина</label>
+            <select id="DisciplineId" name="DisciplineId" required aria-describedby="discipline-details">
+                <option value="">Выберите дисциплину</option>
+                @foreach (var discipline in Model.Disciplines)
+                {
+                    <option value="@discipline.Id" selected="@(input.DisciplineId == discipline.Id)"
+                        data-sport="@discipline.SportId" data-unit="@discipline.Unit" data-duration="@(ResultValue.IsDuration(discipline.Unit) ? "true" : "false")" data-direction="@(discipline.LowerIsBetter ? "меньше — лучше" : "больше — лучше")">@discipline.Name (@discipline.Sport.Name)</option>
+                }
+            </select>
+            <small id="discipline-details" aria-live="polite"></small>
+            @Html.ValidationMessage("DisciplineId")
+        </div>
+        <div class="field">
+            <label for="AthleteId">Спортсмен</label>
+            <select id="AthleteId" name="AthleteId" required aria-describedby="athlete-help">
+                <option value="">Выберите спортсмена</option>
+                @foreach (var athlete in Model.Athletes)
+                {
+                    <option value="@athlete.Id" selected="@(input.AthleteId == athlete.Id)" data-teams="@string.Join(',', athlete.Teams.Select(team => team.Id))">@athlete.FullName</option>
+                }
+            </select>
+            <small id="athlete-help" aria-live="polite"></small>
+            @Html.ValidationMessage("AthleteId")
+        </div>
+        <div class="field">
             <label for="TeamId">За кого выступал</label>
             <select id="TeamId" name="TeamId" required aria-describedby="team-help">
                 <option value="">Выберите команду</option>
@@ -108,6 +87,28 @@ else
             <small id="team-help" aria-live="polite"></small>
             @Html.ValidationMessage("TeamId")
         </div>
+        <div class="field" id="number-result">
+            <label for="Value">Значение результата</label>
+            <input type="text" inputmode="decimal" id="Value" name="Value" value="@input.Value" maxlength="24" required />
+        </div>
+        <fieldset id="duration-result" hidden disabled>
+            <legend>Время</legend>
+            <div class="duration-inputs">
+                <label for="Hours">Часы
+                    <input type="text" inputmode="numeric" id="Hours" name="Hours" value="@input.Hours" maxlength="9" placeholder="0" />
+                    @Html.ValidationMessage("Hours")
+                </label>
+                <label for="Minutes">Минуты
+                    <input type="text" inputmode="numeric" id="Minutes" name="Minutes" value="@input.Minutes" maxlength="2" placeholder="00" />
+                    @Html.ValidationMessage("Minutes")
+                </label>
+                <label for="Seconds">Секунды
+                    <input type="text" inputmode="decimal" id="Seconds" name="Seconds" value="@input.Seconds" maxlength="9" placeholder="00" />
+                    @Html.ValidationMessage("Seconds")
+                </label>
+            </div>
+        </fieldset>
+        <div class="result-value-error">@Html.ValidationMessage("Value")</div>
         <div class="form-actions"><button type="submit">Сохранить результат</button><a class="quiet" asp-action="Index">Отмена</a></div>
     </form>
 }
