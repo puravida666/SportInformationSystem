@@ -5,7 +5,7 @@ namespace SportInformationSystem.Controllers;
 
 public sealed class HomeController : Controller
 {
-    public IActionResult Index() => User.Role() == Workspace.Admin
+    public IActionResult Index() => User.IsInRole(Workspace.Admin)
         ? RedirectToAction("Index", "Catalog", new { section = "sports" })
         : RedirectToAction("Index", "Results");
 

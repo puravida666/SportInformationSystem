@@ -1,6 +1,3 @@
-@{
-    var role = User.Role();
-}
 <!doctype html>
 <html lang="ru">
 <head>
@@ -16,20 +13,16 @@
         <div class="nav-links">
             <a asp-controller="Results" asp-action="Index">Результаты</a>
             <a asp-controller="Results" asp-action="Records">Рекорды</a>
-            @if (role == Workspace.Admin)
+            @if (User.IsInRole(Workspace.Admin))
             {
                 <a asp-controller="Catalog" asp-action="Index" asp-route-section="sports">Справочники</a>
-                <a asp-controller="Staff" asp-action="Index">Учётные записи</a>
-            }
-            @if (role == Workspace.Admin)
-            {
                 <a asp-controller="Results" asp-action="Create">Внести результат</a>
             }
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <form class="nav-account" asp-controller="Account" asp-action="Logout" method="post">
-                <span>@Workspace.Label(role)</span>
+                <span>Администратор</span>
                 <button class="role-link" type="submit">Выйти</button>
             </form>
         }

@@ -8,18 +8,10 @@ namespace SportInformationSystem.Controllers;
 
 public sealed class ResultsController(SportDb db) : Controller
 {
-    private string? Role => User.Role();
-    private int PersonId => User.PersonId();
-
     public async Task<IActionResult> Index(ResultFilter filter)
     {
-
-        var athletes = Role == Workspace.Coach ? await EligibleAthletes().OrderBy(x => x.LastName)
-            .ThenBy(x => x.FirstName).ToListAsync() : [];
-        var results = VisibleResults();
-        if (filter.AthleteId > 0 && Role == Workspace.Coach)
-            results = results.Where(x => x.AthleteId == filter.AthleteId);
-        if (Role != Workspace.Coach && !string.IsNullOrWhiteSpace(filter.AthleteName))
+        var results = db.Results.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(filter.AthleteName))
         {
             var name = filter.AthleteName.Trim();
             results = results.Where(x => x.AthleteName.Contains(name));
@@ -36,17 +28,15 @@ public sealed class ResultsController(SportDb db) : Controller
             ? await results.Include(x => x.Record).OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ToListAsync()
             : [];
 
-        return View(new ResultsPage(filter, rows, athletes,
+        return View(new ResultsPage(filter, rows,
             await db.Sports.AsNoTracking().OrderBy(x => x.Name).ToListAsync(),
-            await Disciplines().ToListAsync(), Role == Workspace.Coach));
+            await Disciplines().ToListAsync()));
     }
 
     public async Task<IActionResult> Records(bool currentOnly = true, int disciplineId = 0, CompetitionCategory? category = null)
     {
 
-        var visible = VisibleResults();
-        var query = db.Records.AsNoTracking().Include(x => x.SportResult)
-            .Where(x => visible.Any(result => result.Id == x.SportResultId));
+        var query = db.Records.AsNoTracking().Include(x => x.SportResult).AsQueryable();
         if (currentOnly) query = query.Where(x => x.Current);
         if (disciplineId > 0) query = query.Where(x => x.DisciplineId == disciplineId);
         if (category is not null) query = query.Where(x => x.Category == category);
@@ -141,22 +131,6 @@ public sealed class ResultsController(SportDb db) : Controller
 
         TempData["Notice"] = isRecord ? "Результат сохранён. Зарегистрирован новый рекорд." : "Результат сохранён.";
         return RedirectToAction(nameof(Index));
-    }
-
-    private IQueryable<Athlete> EligibleAthletes()
-    {
-        var coachId = PersonId;
-        return db.Athletes.AsNoTracking().Where(athlete => athlete.Teams.Any(team =>
-            team.Active && team.Country.Active && db.Coaches.Any(coach => coach.Id == coachId && coach.Teams.Contains(team))));
-    }
-
-    private IQueryable<SportResult> VisibleResults()
-    {
-        var results = db.Results.AsNoTracking();
-        if (Role != Workspace.Coach) return results;
-
-        var athletes = EligibleAthletes().Select(athlete => athlete.Id);
-        return results.Where(x => athletes.Contains(x.AthleteId));
     }
 
     private IOrderedQueryable<Discipline> Disciplines() =>

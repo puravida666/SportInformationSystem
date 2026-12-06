@@ -48,14 +48,13 @@ public sealed class ResultFilter
 
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
-    public int AthleteId { get; set; }
     public int SportId { get; set; }
     public CompetitionCategory? Category { get; set; }
     public int DisciplineId { get; set; }
 }
 
 public sealed record ResultsPage(ResultFilter Filter, IReadOnlyList<SportResult> Rows,
-    IReadOnlyList<Athlete> Athletes, IReadOnlyList<Sport> Sports, IReadOnlyList<Discipline> Disciplines, bool IsCoach);
+    IReadOnlyList<Sport> Sports, IReadOnlyList<Discipline> Disciplines);
 
 public sealed record ResultEditor(ResultInput Input, IReadOnlyList<Athlete> Athletes,
     IReadOnlyList<Discipline> Disciplines, IReadOnlyList<Competition> Competitions,

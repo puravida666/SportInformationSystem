@@ -1,6 +1,6 @@
 @model ResultsPage
 @{
-    ViewData["Title"] = Model.IsCoach ? "Результаты спортсменов" : "Результаты соревнований";
+    ViewData["Title"] = "Результаты соревнований";
     var filter = Model.Filter;
 }
 <div class="page-heading">
@@ -11,24 +11,9 @@
     }
 </div>
 <form class="panel filters" method="get" asp-action="Index">
-    @if (Model.IsCoach)
-    {
-        <label>Спортсмен
-            <select name="AthleteId">
-                <option value="0">Все спортсмены</option>
-                @foreach (var athlete in Model.Athletes)
-                {
-                    <option value="@athlete.Id" selected="@(athlete.Id == filter.AthleteId)">@athlete.FullName</option>
-                }
-            </select>
-        </label>
-    }
-    else
-    {
-        <label>Спортсмен
-            <input type="search" name="AthleteName" value="@filter.AthleteName" maxlength="120" placeholder="Имя или фамилия" />
-        </label>
-    }
+    <label>Спортсмен
+        <input type="search" name="AthleteName" value="@filter.AthleteName" maxlength="120" placeholder="Имя или фамилия" />
+    </label>
     <label>Вид спорта
         <select name="SportId">
             <option value="0">Все виды</option>
@@ -64,7 +49,7 @@
 </form>
 @if (Model.Rows.Count == 0)
 {
-    <div class="empty">@(Model.IsCoach && Model.Athletes.Count == 0 ? "Нет доступных спортсменов." : "Результаты по выбранным условиям отсутствуют.")</div>
+    <div class="empty">Результаты по выбранным условиям отсутствуют.</div>
 }
 else
 {

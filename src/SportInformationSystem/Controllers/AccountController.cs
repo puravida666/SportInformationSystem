@@ -19,7 +19,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
 
-        ViewBag.CanSetUp = IsLocal && !await db.StaffAccounts.AnyAsync();
+        ViewBag.CanSetUp = IsLocal && !await db.StaffAccounts.AnyAsync(x => x.CoachId == null);
         return View(new LoginInput());
     }
 
@@ -32,24 +32,24 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         if (ModelState.IsValid)
         {
             var normalized = input.Login.ToUpperInvariant();
-            var account = await db.StaffAccounts.Include(x => x.Coach)
-                .SingleOrDefaultAsync(x => x.NormalizedLogin == normalized);
+            var account = await db.StaffAccounts.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.CoachId == null && x.Active && x.NormalizedLogin == normalized);
 
-            if (account?.CanSignIn == true && hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password)
+            if (account is not null && hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password)
                 != PasswordVerificationResult.Failed)
                 return await SignIn(account);
 
             ModelState.AddModelError("", "Проверьте логин и пароль.");
         }
 
-        ViewBag.CanSetUp = IsLocal && !await db.StaffAccounts.AnyAsync();
+        ViewBag.CanSetUp = IsLocal && !await db.StaffAccounts.AnyAsync(x => x.CoachId == null);
         return View(input);
     }
 
     [HttpGet]
     public async Task<IActionResult> Setup()
     {
-        if (!IsLocal || await db.StaffAccounts.AnyAsync()) return NotFound();
+        if (!IsLocal || await db.StaffAccounts.AnyAsync(x => x.CoachId == null)) return NotFound();
         return View(new NewAccountInput());
     }
 
@@ -59,12 +59,19 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         if (!IsLocal) return NotFound();
 
         await using var transaction = await db.BeginWriteAsync();
-        if (await db.StaffAccounts.AnyAsync()) return NotFound();
+        if (await db.StaffAccounts.AnyAsync(x => x.CoachId == null)) return NotFound();
         if (input.Password is not { Length: >= 10 })
             ModelState.AddModelError(nameof(input.Password), "Пароль должен содержать не менее 10 символов.");
         if (!ModelState.IsValid) return View(input);
 
-        var account = new StaffAccount { Login = input.Login, NormalizedLogin = input.Login.ToUpperInvariant() };
+        var normalized = input.Login.ToUpperInvariant();
+        if (await db.StaffAccounts.AnyAsync(x => x.NormalizedLogin == normalized))
+        {
+            ModelState.AddModelError(nameof(input.Login), "Этот логин уже используется.");
+            return View(input);
+        }
+
+        var account = new StaffAccount { Login = input.Login, NormalizedLogin = normalized };
         account.PasswordHash = hasher.HashPassword(account, input.Password);
         db.StaffAccounts.Add(account);
         await db.SaveChangesAsync();
@@ -98,10 +105,9 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         {
             new(ClaimTypes.NameIdentifier, account.Id.ToString()),
             new(ClaimTypes.Name, account.Login),
-            new(ClaimTypes.Role, account.Role),
+            new(ClaimTypes.Role, Workspace.Admin),
             new("security_stamp", account.SecurityStamp.ToString("N"))
         };
-        if (account.CoachId is { } coachId) claims.Add(new Claim("coach_id", coachId.ToString()));
 
         var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
         await HttpContext.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme)));
