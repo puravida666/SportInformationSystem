@@ -16,13 +16,17 @@
             @if (User.IsInRole(Workspace.Admin))
             {
                 <a asp-controller="Catalog" asp-action="Index" asp-route-section="sports">Справочники</a>
+                <a asp-controller="Staff" asp-action="Index">Учётные записи</a>
+            }
+            @if (User.IsInRole(Workspace.Admin) || User.IsInRole(Workspace.Coach))
+            {
                 <a asp-controller="Results" asp-action="Create">Внести результат</a>
             }
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <form class="nav-account" asp-controller="Account" asp-action="Logout" method="post">
-                <span>Администратор</span>
+                <span>@Workspace.Label(User.Role())</span>
                 <button class="role-link" type="submit">Выйти</button>
             </form>
         }

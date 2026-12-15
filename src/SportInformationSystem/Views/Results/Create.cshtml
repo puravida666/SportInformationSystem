@@ -1,17 +1,17 @@
 @model ResultEditor
 @{
-    ViewData["Title"] = "Новый результат";
+    ViewData["Title"] = Model.ResultId is null ? "Внести результат" : "Изменить результат";
     var input = Model.Input;
 }
 <a class="back" asp-action="Index">← Результаты</a>
-<div class="page-heading"><h1>Внести результат</h1></div>
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
 @if (Model.Athletes.Count == 0 || Model.Disciplines.Count == 0)
 {
     <div class="empty">@(Model.Athletes.Count == 0 ? "Нет активных спортсменов в подходящих командах. Проверьте, указана ли категория в анкетах." : "Нет активных дисциплин.")</div>
 }
 else
 {
-    <form class="panel form-panel" asp-action="Create" method="post">
+    <form class="panel form-panel" asp-action="@(Model.ResultId is null ? "Create" : "Edit")" asp-route-id="@Model.ResultId" method="post">
         <div class="field">
             <label for="CompetitionId">Соревнование</label>
             <select id="CompetitionId" name="CompetitionId">

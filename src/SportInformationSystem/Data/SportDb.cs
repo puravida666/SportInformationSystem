@@ -67,13 +67,4 @@ public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(optio
             throw;
         }
     }
-
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        if (ChangeTracker.Entries<SportResult>().Any(entry =>
-                entry.State is EntityState.Modified or EntityState.Deleted))
-            throw new InvalidOperationException("Зарегистрированный результат нельзя изменить или удалить.");
-
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
 }

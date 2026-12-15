@@ -32,10 +32,10 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         if (ModelState.IsValid)
         {
             var normalized = input.Login.ToUpperInvariant();
-            var account = await db.StaffAccounts.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.CoachId == null && x.Active && x.NormalizedLogin == normalized);
+            var account = await db.StaffAccounts.AsNoTracking().Include(x => x.Coach)
+                .SingleOrDefaultAsync(x => x.NormalizedLogin == normalized);
 
-            if (account is not null && hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password)
+            if (account?.CanSignIn == true && hasher.VerifyHashedPassword(account, account.PasswordHash, input.Password)
                 != PasswordVerificationResult.Failed)
                 return await SignIn(account);
 
@@ -105,9 +105,11 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         {
             new(ClaimTypes.NameIdentifier, account.Id.ToString()),
             new(ClaimTypes.Name, account.Login),
-            new(ClaimTypes.Role, Workspace.Admin),
+            new(ClaimTypes.Role, account.Role),
             new("security_stamp", account.SecurityStamp.ToString("N"))
         };
+
+        if (account.CoachId is { } coachId) claims.Add(new Claim("coach_id", coachId.ToString()));
 
         var scheme = CookieAuthenticationDefaults.AuthenticationScheme;
         await HttpContext.SignInAsync(scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, scheme)));

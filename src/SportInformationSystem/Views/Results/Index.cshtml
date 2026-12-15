@@ -5,7 +5,7 @@
 }
 <div class="page-heading">
     <h1>@ViewData["Title"]</h1>
-    @if (User.IsInRole(Workspace.Admin))
+    @if (User.IsInRole(Workspace.Admin) || User.IsInRole(Workspace.Coach))
     {
         <a class="button" asp-action="Create">Внести результат</a>
     }
@@ -54,7 +54,7 @@
 else
 {
     <div class="table-wrap">
-        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Команда</th><th>Дисциплина</th><th>Зачёт</th><th>Соревнование</th><th>Результат</th><th>Статус</th></tr></thead>
+        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Команда</th><th>Дисциплина</th><th>Зачёт</th><th>Соревнование</th><th>Результат</th><th>Статус</th>@if (Model.ManageableIds.Count > 0) { <th>Действия</th> }</tr></thead>
         <tbody>
         @foreach (var row in Model.Rows)
         {
@@ -71,6 +71,18 @@ else
                 <td>@row.CompetitionName <small>@row.Venue</small></td>
                 <td class="numeric">@ResultValue.Format(row.Value, row.Unit)</td>
                 <td><span class="status @(row.Record?.Current == true ? "positive" : "")">@row.Status</span></td>
+                @if (Model.ManageableIds.Count > 0)
+                {
+                    <td>
+                        @if (Model.ManageableIds.Contains(row.Id))
+                        {
+                            <div class="row-actions">
+                                <a asp-action="Edit" asp-route-id="@row.Id">Изменить</a>
+                                <a class="danger" asp-action="Delete" asp-route-id="@row.Id">Удалить</a>
+                            </div>
+                        }
+                    </td>
+                }
             </tr>
         }
         </tbody></table>
