@@ -1,3 +1,4 @@
+// Правила построения общих форм справочников.
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
@@ -9,8 +10,10 @@ namespace SportInformationSystem.Models;
 public sealed record CatalogField(string Name, string Label, string Kind, int Limit = 0, bool Required = true, string? Source = null,
     string? TrueLabel = null, string? FalseLabel = null)
 {
+    // Находит свойство объекта по имени поля.
     public PropertyInfo Property(CatalogItem item) => item.GetType().GetProperty(Name)!;
 
+    // Преобразует значение свойства в строки формы.
     public string[] Values(CatalogItem item) => Property(item).GetValue(item) switch
     {
         DateOnly date when date != default => [date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)],
@@ -51,8 +54,10 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
             Flag("International", "Уровень", "Международное", "Внутреннее")])
     ];
 
+    // Находит описание раздела по ключу из адреса страницы.
     public static CatalogSection? Find(string? key) => All.FirstOrDefault(x => x.Key == key);
 
+    // Формирует подпись записи для списка выбора.
     public static string Caption(CatalogItem item) => item switch
     {
         Person person => person.FullName,
@@ -62,6 +67,7 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
         _ => ""
     };
 
+    // Описывает общие и специальные поля спортсмена и тренера.
     private static CatalogField[] PersonFields(string field, string label) =>
     [
         Text("LastName", "Фамилия", 80), Text("FirstName", "Имя", 80), Text("MiddleName", "Отчество", 80, false),
@@ -69,15 +75,19 @@ public sealed record CatalogSection(string Key, string Title, CatalogField[] Fie
         new("Teams", "Команды", "multi", Source: "teams")
     ];
 
+    // Задаёт длину и обязательность текстового поля.
     private static CatalogField Text(string name, string label, int limit, bool required = true) =>
         new(name, label, "text", limit, required);
 
+    // Описывает выбор из двух логических значений.
     private static CatalogField Flag(string name, string label, string trueLabel, string falseLabel) =>
         new(name, label, "flag", TrueLabel: trueLabel, FalseLabel: falseLabel);
 
+    // Связывает поле со списком записей другого справочника.
     private static CatalogField Link(string name, string label, string source) =>
         new(name, label, "select", Source: source);
 
+    // Задаёт способ создания и загрузки сущностей раздела и их связей.
     private static CatalogSection Define<T>(string key, string title, CatalogField[] fields, params string[] includes)
         where T : CatalogItem, new() =>
         new(key, title, fields, () => new T(), async (db, id) =>

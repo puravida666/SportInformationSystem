@@ -1,3 +1,4 @@
+// Вход сотрудников и настройка первого администратора.
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -12,8 +13,10 @@ using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Controllers;
 
+// Конструктор получает контекст базы для поиска учётных записей и сервис для хеширования и проверки паролей.
 public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> hasher) : Controller
 {
+    // Показывает форму входа и проверяет доступность начальной настройки.
     [HttpGet]
     public async Task<IActionResult> Login()
     {
@@ -23,6 +26,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         return View(new LoginInput());
     }
 
+    // Проверяет логин, доступ и хеш пароля, затем вызывает SignIn.
     [HttpPost]
     [EnableRateLimiting("staff-login")]
     public async Task<IActionResult> Login(LoginInput input)
@@ -46,6 +50,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         return View(input);
     }
 
+    // Открывает локальную настройку первого администратора.
     [HttpGet]
     public async Task<IActionResult> Setup()
     {
@@ -53,6 +58,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         return View(new NewAccountInput());
     }
 
+    // Проверяет уникальность логина и длину пароля, создаёт первого администратора и открывает его сеанс.
     [HttpPost]
     public async Task<IActionResult> Setup(NewAccountInput input)
     {
@@ -79,6 +85,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         return await SignIn(account);
     }
 
+    // Завершает сеанс и удаляет cookie входа.
     [HttpPost]
     [Authorize]
     public async Task<IActionResult> Logout()
@@ -87,6 +94,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         return RedirectToAction("Index", "Home");
     }
 
+    // Возвращает HTTP 403 и страницу отказа в доступе.
     [HttpGet]
     public IActionResult Denied()
     {
@@ -99,6 +107,7 @@ public sealed class AccountController(SportDb db, IPasswordHasher<StaffAccount> 
         && HttpContext.Connection.RemoteIpAddress is { } address
         && IPAddress.IsLoopback(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
 
+    // Создаёт защищённую cookie с ролью, идентификаторами и меткой сеанса.
     private async Task<IActionResult> SignIn(StaffAccount account)
     {
         var claims = new List<Claim>

@@ -1,3 +1,4 @@
+// Обработка зависимостей при удалении записей справочника.
 using Microsoft.EntityFrameworkCore;
 using SportInformationSystem.Models;
 
@@ -16,6 +17,7 @@ internal sealed class CatalogRemoval
     private readonly IQueryable<Dictionary<string, object>> coachTeams;
     private readonly IQueryable<StaffAccount> accounts;
 
+    // Определяет связанные записи по типу удаляемого объекта.
     public CatalogRemoval(SportDb db, CatalogItem item)
     {
         this.db = db;
@@ -68,6 +70,7 @@ internal sealed class CatalogRemoval
         accounts = item is Coach ? db.StaffAccounts.Where(x => x.CoachId == id) : db.StaffAccounts.Where(x => false);
     }
 
+    // Подсчитывает зависимости для страницы подтверждения.
     public async Task<CatalogDeletion> PreviewAsync(CatalogSection section) =>
         new(section, item.Id, CatalogSection.Caption(item), new CatalogDeletionCounts
         {
@@ -82,6 +85,7 @@ internal sealed class CatalogRemoval
         });
 
     // The caller holds the shared write lock for all catalog and record changes.
+    // Удаляет зависимости в нужном порядке и восстанавливает действующие рекорды.
     public async Task DeleteAsync(CatalogDeletionCounts counts)
     {
         var affectedCategories = counts.Records > 0

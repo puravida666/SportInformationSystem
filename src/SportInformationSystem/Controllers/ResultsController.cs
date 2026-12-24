@@ -1,3 +1,4 @@
+// Учёт выступлений и рекордов с проверкой прав сотрудников.
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,10 @@ using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Controllers;
 
+// Конструктор получает контекст базы для проверки состава команд, сохранения результатов и пересчёта рекордов.
 public sealed class ResultsController(SportDb db) : Controller
 {
+    // Фильтрует выступления по спортсмену, виду спорта, дисциплине, зачёту и датам, затем определяет доступные действия.
     public async Task<IActionResult> Index(ResultFilter filter)
     {
         var results = db.Results.AsNoTracking();
@@ -38,6 +41,7 @@ public sealed class ResultsController(SportDb db) : Controller
             await Disciplines().ToListAsync(), manageableIds));
     }
 
+    // Показывает действующие рекорды или историю по дисциплине и зачёту.
     public async Task<IActionResult> Records(bool currentOnly = true, int disciplineId = 0, CompetitionCategory? category = null)
     {
 
@@ -50,6 +54,7 @@ public sealed class ResultsController(SportDb db) : Controller
             await Disciplines().ToListAsync(), disciplineId, category));
     }
 
+    // Открывает форму нового результата.
     [Authorize(Roles = Workspace.Staff)]
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -57,10 +62,12 @@ public sealed class ResultsController(SportDb db) : Controller
         return View(await Editor(new ResultInput()));
     }
 
+    // Передаёт данные в Save без идентификатора для создания результата.
     [Authorize(Roles = Workspace.Staff)]
     [HttpPost]
     public Task<IActionResult> Create(ResultInput input) => Save(input, null);
 
+    // Проверяет доступ и заполняет форму выбранным результатом.
     [Authorize(Roles = Workspace.Staff)]
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
@@ -84,10 +91,12 @@ public sealed class ResultsController(SportDb db) : Controller
         return View("Create", await Editor(input, id));
     }
 
+    // Передаёт исправленные данные и идентификатор в Save.
     [Authorize(Roles = Workspace.Staff)]
     [HttpPost]
     public Task<IActionResult> Edit(int id, ResultInput input) => Save(input, id);
 
+    // Запрашивает подтверждение удаления доступного результата.
     [Authorize(Roles = Workspace.Staff)]
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
@@ -96,6 +105,7 @@ public sealed class ResultsController(SportDb db) : Controller
         return result is null ? NotFound() : View(result);
     }
 
+    // Удаляет результат и связанный рекорд, затем пересчитывает историю в той же транзакции.
     [Authorize(Roles = Workspace.Staff)]
     [HttpPost, ActionName(nameof(Delete))]
     public async Task<IActionResult> ConfirmDeletion(int id)
@@ -113,6 +123,7 @@ public sealed class ResultsController(SportDb db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Проверяет права, спортсмена, дисциплину, команду и значение. Сохраняет выступление и обновляет рекорды зачёта.
     private async Task<IActionResult> Save(ResultInput input, int? id)
     {
         await using var transaction = await db.BeginWriteAsync();
@@ -182,6 +193,7 @@ public sealed class ResultsController(SportDb db) : Controller
         result.Value = value;
         result.Category = input.Category;
 
+        // При переносе результата пересчитываем и старый, и новый зачёт.
         if (stored is not null)
         {
             if (oldDiscipline != result.DisciplineId || oldCategory != result.Category)
@@ -203,6 +215,7 @@ public sealed class ResultsController(SportDb db) : Controller
         }
         var previous = await db.Records.Include(x => x.SportResult)
             .SingleOrDefaultAsync(x => x.DisciplineId == discipline.Id && x.Category == input.Category && x.Current);
+        // Равенство сохраняет прежний рекорд. Направление сравнения задаёт дисциплина.
         var isRecord = previous is null || (discipline.LowerIsBetter ? value < previous.Value : value > previous.Value);
         if (isRecord && previous is not null)
         {
@@ -223,9 +236,11 @@ public sealed class ResultsController(SportDb db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Сортирует дисциплины по виду спорта и названию.
     private IOrderedQueryable<Discipline> Disciplines() =>
         db.Disciplines.AsNoTracking().Include(x => x.Sport).OrderBy(x => x.Sport.Name).ThenBy(x => x.Name);
 
+    // Выбирает активные сборные и российские клубы с учётом прав тренера.
     private IQueryable<Team> CompetitionTeams()
     {
         var teams = db.Teams.AsNoTracking().Include(x => x.Country).Include(x => x.Sports)
@@ -234,6 +249,7 @@ public sealed class ResultsController(SportDb db) : Controller
         return User.IsInRole(Workspace.Coach) ? teams.Where(team => CoachTeams().Contains(team)) : teams;
     }
 
+    // Находит команды активного тренера по его идентификатору из сеанса.
     private IQueryable<Team> CoachTeams()
     {
         var coachId = User.PersonId();
@@ -241,6 +257,7 @@ public sealed class ResultsController(SportDb db) : Controller
             && coach.Teams.Contains(team)));
     }
 
+    // Возвращает администратору все результаты, тренеру — выступления активных спортсменов за общую с ним команду.
     private IQueryable<SportResult> ManagedResults()
     {
         if (User.IsInRole(Workspace.Admin)) return db.Results;
@@ -249,6 +266,7 @@ public sealed class ResultsController(SportDb db) : Controller
             && result.Athlete.Teams.Contains(result.Team));
     }
 
+    // В порядке добавления находит каждое строгое улучшение и отмечает действующий рекорд.
     private async Task RebuildRecords(int disciplineId, CompetitionCategory category)
     {
         var records = db.Records.Where(x => x.DisciplineId == disciplineId && x.Category == category);
@@ -290,18 +308,21 @@ public sealed class ResultsController(SportDb db) : Controller
                 .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Current, true));
     }
 
+    // Выбирает активных спортсменов, состоящих хотя бы в одной доступной команде.
     private IQueryable<Athlete> CompetitionAthletes()
     {
         var teamIds = CompetitionTeams().Select(x => x.Id);
         return db.Athletes.AsNoTracking().Where(x => x.Active && x.Teams.Any(team => teamIds.Contains(team.Id)));
     }
 
+    // Собирает данные и списки выбора для формы результата.
     private async Task<ResultEditor> Editor(ResultInput input, int? id = null) => new(input,
         await CompetitionAthletes().Where(x => x.Category != CompetitionCategory.Unspecified).Include(x => x.Teams).OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync(),
         await Disciplines().Where(x => x.Active && x.Sport.Active).ToListAsync(),
         await db.Competitions.AsNoTracking().Where(x => x.Active).OrderByDescending(x => x.Date).ThenBy(x => x.Name).ToListAsync(),
         await CompetitionTeams().OrderBy(x => x.Name).ToListAsync(), id);
 
+    // Проверяет дату и уровень старта, находит соревнование или готовит новое.
     private async Task<Competition?> FindCompetition(ResultInput input)
     {
         if (input.CompetitionId != 0)

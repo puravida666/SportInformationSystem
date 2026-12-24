@@ -1,3 +1,4 @@
+// Проверка сеанса сотрудника при обработке запроса.
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -6,8 +7,10 @@ using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Data;
 
+// Конструктор получает контекст базы для сверки данных сеанса с текущей учётной записью сотрудника.
 public sealed class StaffCookieEvents(SportDb db) : CookieAuthenticationEvents
 {
+    // Сверяет доступ, роль и метку сеанса с базой и завершает сеанс при расхождении.
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
         var principal = context.Principal;

@@ -1,9 +1,11 @@
+// Контекст EF Core связывает объекты приложения с таблицами SQL Server.
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Data;
 
+// Конструктор передаёт базовому DbContext настройки EF Core, включая провайдер SQL Server и строку подключения.
 public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(options)
 {
     public DbSet<Country> Countries => Set<Country>();
@@ -17,6 +19,7 @@ public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(optio
     public DbSet<Record> Records => Set<Record>();
     public DbSet<StaffAccount> StaffAccounts => Set<StaffAccount>();
 
+    // Задаёт связи, ограничения и индексы для сущностей.
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Country>().HasIndex(x => x.Name).IsUnique();
@@ -48,6 +51,7 @@ public sealed class SportDb(DbContextOptions<SportDb> options) : DbContext(optio
     }
 
     // One transaction lock serializes changes to eligibility, results and the record chain.
+    // Открывает транзакцию и запрашивает блокировку SQL Server для согласованной записи данных.
     public async Task<IDbContextTransaction> BeginWriteAsync()
     {
         var transaction = await Database.BeginTransactionAsync();

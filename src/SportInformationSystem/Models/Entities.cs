@@ -1,3 +1,4 @@
+// Сущности спортивного учёта и связи между ними в базе данных.
 using System.ComponentModel.DataAnnotations;
 
 namespace SportInformationSystem.Models;
@@ -136,6 +137,7 @@ public sealed class SportResult
     [MaxLength(160)]
     public string Venue { get; set; } = "";
 
+    // Статус выступления зависит от наличия и актуальности связанного рекорда.
     public string Status => Record switch
     {
         { Current: true } => "Рекордный",

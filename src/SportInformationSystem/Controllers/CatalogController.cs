@@ -1,3 +1,4 @@
+// Общие действия администратора для всех справочников.
 using System.Collections;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -9,10 +10,12 @@ using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Controllers;
 
+// Конструктор получает контекст базы для чтения и изменения справочников и проверки связей между записями.
 [Authorize(Roles = Workspace.Admin)]
 [Route("catalog/{section}")]
 public sealed class CatalogController(SportDb db) : Controller
 {
+    // Загружает строки раздела и подписи связанных записей.
     [HttpGet("")]
     public async Task<IActionResult> Index(string section)
     {
@@ -24,6 +27,7 @@ public sealed class CatalogController(SportDb db) : Controller
             await LoadChoices(definition)));
     }
 
+    // Открывает форму новой или существующей записи.
     [HttpGet("edit/{id:int?}")]
     public async Task<IActionResult> Edit(string section, int id)
     {
@@ -34,6 +38,7 @@ public sealed class CatalogController(SportDb db) : Controller
         return row is null ? NotFound() : View(await Editor(definition, row));
     }
 
+    // Читает поля формы, проверяет их типы и уникальность записи, затем сохраняет изменения в транзакции.
     [HttpPost("edit/{id:int?}")]
     public async Task<IActionResult> Save(string section, int id)
     {
@@ -77,6 +82,7 @@ public sealed class CatalogController(SportDb db) : Controller
         return RedirectToAction(nameof(Index), new { section });
     }
 
+    // Показывает последствия удаления записи.
     [HttpGet("delete/{id:int}")]
     public async Task<IActionResult> Delete(string section, int id)
     {
@@ -89,6 +95,7 @@ public sealed class CatalogController(SportDb db) : Controller
         return View(await new CatalogRemoval(db, row).PreviewAsync(definition));
     }
 
+    // Повторно сверяет число зависимостей и выполняет подтверждённое удаление в транзакции.
     [HttpPost("delete/{id:int}")]
     public async Task<IActionResult> ConfirmDeletion(string section, int id, CatalogDeletionCounts confirmed)
     {
@@ -113,6 +120,7 @@ public sealed class CatalogController(SportDb db) : Controller
         return RedirectToAction(nameof(Index), new { section });
     }
 
+    // Включает или отключает запись с сохранением истории.
     [HttpPost("state/{id:int}")]
     public async Task<IActionResult> ChangeState(string section, int id, string operation)
     {
@@ -144,13 +152,16 @@ public sealed class CatalogController(SportDb db) : Controller
         return RedirectToAction(nameof(Index), new { section });
     }
 
+    // Создаёт пустой объект при нулевом идентификаторе, иначе загружает запись раздела.
     private async Task<CatalogItem?> Find(CatalogSection section, int id) =>
         id == 0 ? section.Create() : (await section.Load(db, id)).SingleOrDefault();
 
+    // Готовит поля формы и блокирует смену параметров дисциплины, если для неё уже есть результаты.
     private async Task<CatalogEditor> Editor(CatalogSection section, CatalogItem row) =>
         new(section, row.Id, row.Active, section.Fields.ToDictionary(x => x.Name, x => x.Values(row)),
             await LoadChoices(section, row), row is Discipline && await db.Results.AnyAsync(x => x.DisciplineId == row.Id));
 
+    // Загружает варианты для полей со ссылками на другие справочники.
     private async Task<Dictionary<string, List<CatalogItem>>> LoadChoices(CatalogSection section, CatalogItem? row = null)
     {
         var choices = new Dictionary<string, List<CatalogItem>>();
@@ -165,6 +176,7 @@ public sealed class CatalogController(SportDb db) : Controller
         return choices;
     }
 
+    // Преобразует строки формы в значения свойств объекта.
     private bool Assign(CatalogItem row, CatalogField field, string[] values,
         IReadOnlyDictionary<string, List<CatalogItem>> choices)
     {
@@ -213,6 +225,7 @@ public sealed class CatalogController(SportDb db) : Controller
         }
     }
 
+    // Проверяет дубликаты с учётом правил раздела.
     private async Task ValidateUnique(CatalogItem row)
     {
         var duplicate = row switch

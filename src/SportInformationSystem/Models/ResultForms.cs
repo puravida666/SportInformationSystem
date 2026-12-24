@@ -1,3 +1,4 @@
+// Параметры фильтров, ввод результата и данные для отображения форм.
 using System.ComponentModel.DataAnnotations;
 
 namespace SportInformationSystem.Models;

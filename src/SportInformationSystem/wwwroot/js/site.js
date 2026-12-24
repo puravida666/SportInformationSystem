@@ -1,4 +1,6 @@
+// Подтверждение действий и обновление формы результата в браузере.
 document.querySelectorAll("[data-confirm]").forEach((button) => {
+    // Отменяет действие кнопки, если пользователь отклонил подтверждение.
     button.addEventListener("click", (event) => {
         if (!window.confirm(button.dataset.confirm)) event.preventDefault();
     });
@@ -10,6 +12,7 @@ const numberResult = document.querySelector("#number-result");
 const numberInput = document.querySelector("#Value");
 const durationResult = document.querySelector("#duration-result");
 if (discipline && details && numberResult && numberInput && durationResult) {
+    // Переключает ввод между числом и временем и показывает правило сравнения.
     const showDiscipline = () => {
         const option = discipline.selectedOptions[0];
         const isDuration = option?.dataset.duration === "true";
@@ -28,6 +31,7 @@ if (discipline && details && numberResult && numberInput && durationResult) {
 const competition = document.querySelector("#CompetitionId");
 const newCompetition = document.querySelector("#new-competition");
 if (competition && newCompetition) {
+    // Показывает поля нового соревнования и меняет их обязательность.
     const showCompetition = () => {
         const existing = competition.value !== "0";
         newCompetition.hidden = existing;
@@ -48,6 +52,7 @@ if (athlete && athleteHelp && discipline && competition && team && teamHelp && l
     const teamOptions = Array.from(team.options).slice(1);
     const athleteOptions = Array.from(athlete.options).slice(1);
 
+    // Согласует списки команд и спортсменов с видом спорта, уровнем старта и зачётом.
     const filterParticipants = () => {
         const national = competition.value === "0" ? level.value
             : competition.selectedOptions[0].dataset.international;
@@ -80,6 +85,7 @@ if (athlete && athleteHelp && discipline && competition && team && teamHelp && l
         teamHelp.textContent = !athlete.value ? "Сначала выберите спортсмена."
             : national === "true" ? "Международный старт — сборная." : "Внутренний старт — российский клуб.";
     };
+    // При изменении любого из этих полей заново проверяем состав участников.
     [athlete, discipline, competition, level, category].forEach(input => input.addEventListener("change", filterParticipants));
     filterParticipants();
 }

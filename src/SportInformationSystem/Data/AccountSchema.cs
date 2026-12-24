@@ -1,3 +1,4 @@
+// Подготовка базы при запуске.
 using Microsoft.EntityFrameworkCore;
 
 namespace SportInformationSystem.Data;
@@ -6,6 +7,7 @@ internal static class AccountSchema
 {
     // Projects created before staff login already have the sports tables.
     // Bring those databases up to date without recreating them.
+    // Создаёт базу при первом запуске и добавляет недостающие таблицы и столбцы.
     public static async Task EnsureAsync(SportDb db)
     {
         await db.Database.EnsureCreatedAsync();

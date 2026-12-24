@@ -1,3 +1,4 @@
+// Учётная запись и формы входа, регистрации и смены пароля.
 using System.ComponentModel.DataAnnotations;
 
 namespace SportInformationSystem.Models;
@@ -12,6 +13,7 @@ public sealed class StaffAccount
     public bool Active { get; set; } = true;
     public int? CoachId { get; set; }
     public Coach? Coach { get; set; }
+    // У тренера есть ссылка на карточку в справочнике, у администратора она отсутствует.
     public string Role => CoachId.HasValue ? Workspace.Coach : Workspace.Admin;
     public bool CanSignIn => Active && (CoachId is null || Coach?.Active == true);
 }

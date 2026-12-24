@@ -1,3 +1,4 @@
+// Точка входа приложения. Настраивает сервисы, обработку запросов и доступ к базе.
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using SportInformationSystem.Data;
 using SportInformationSystem.Models;
 
+// Регистрация сервисов MVC и зависимостей контроллеров.
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
@@ -47,11 +49,13 @@ app.UseExceptionHandler("/Home/Error");
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
+// Сначала восстанавливаем пользователя из cookie, затем проверяем его права.
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
+// До первого запроса проверяем структуру базы данных.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SportDb>();

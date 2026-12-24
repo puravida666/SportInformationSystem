@@ -1,3 +1,4 @@
+// Данные записи и число зависимостей для подтверждения удаления.
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace SportInformationSystem.Models;

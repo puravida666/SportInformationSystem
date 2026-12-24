@@ -1,3 +1,4 @@
+// Управление учётными записями тренеров для администратора.
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -7,12 +8,15 @@ using SportInformationSystem.Models;
 
 namespace SportInformationSystem.Controllers;
 
+// Конструктор получает контекст базы для управления доступом тренеров и сервис для хеширования их паролей.
 [Authorize(Roles = Workspace.Admin)]
 public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> hasher) : Controller
 {
+    // Выводит учётные записи тренеров и состояние доступа.
     public async Task<IActionResult> Index() => View(await db.StaffAccounts.AsNoTracking()
         .Where(x => x.CoachId != null).Include(x => x.Coach).OrderBy(x => x.Login).ToListAsync());
 
+    // Готовит форму выбора тренера.
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -20,6 +24,7 @@ public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> ha
         return View(new CoachAccountInput());
     }
 
+    // Проверяет логин и привязку к тренеру, затем создаёт учётную запись.
     [HttpPost]
     public async Task<IActionResult> Create(CoachAccountInput input)
     {
@@ -49,6 +54,7 @@ public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> ha
         return RedirectToAction(nameof(Index));
     }
 
+    // Загружает учётную запись для смены пароля.
     [HttpGet]
     public async Task<IActionResult> Password(int id)
     {
@@ -59,6 +65,7 @@ public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> ha
         return View(new CoachPasswordInput());
     }
 
+    // Сохраняет хеш нового пароля и обновляет метку сеанса.
     [HttpPost]
     public async Task<IActionResult> Password(int id, CoachPasswordInput input)
     {
@@ -80,6 +87,7 @@ public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> ha
         return RedirectToAction(nameof(Index));
     }
 
+    // Разрешает или блокирует вход тренера.
     [HttpPost]
     public async Task<IActionResult> SetAccess(int id, bool enabled)
     {
@@ -97,9 +105,11 @@ public sealed class StaffController(SportDb db, IPasswordHasher<StaffAccount> ha
         return RedirectToAction(nameof(Index));
     }
 
+    // Ищет по идентификатору только учётную запись тренера.
     private Task<StaffAccount?> CoachAccount(int id) =>
         db.StaffAccounts.SingleOrDefaultAsync(x => x.Id == id && x.CoachId != null);
 
+    // Выбирает активных тренеров, у которых ещё нет учётной записи.
     private async Task LoadCoaches() => ViewBag.Coaches = await db.Coaches.AsNoTracking()
         .Where(x => x.Active && !db.StaffAccounts.Any(account => account.CoachId == x.Id))
         .OrderBy(x => x.LastName).ThenBy(x => x.FirstName).ToListAsync();
