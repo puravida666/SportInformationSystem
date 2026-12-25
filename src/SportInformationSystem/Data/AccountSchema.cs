@@ -59,10 +59,33 @@ internal static class AccountSchema
             IF EXISTS (SELECT 1 FROM sys.indexes
                        WHERE object_id = OBJECT_ID(N'dbo.Records') AND name = N'IX_Records_DisciplineId')
                 DROP INDEX IX_Records_DisciplineId ON dbo.Records;
-            IF NOT EXISTS (SELECT 1 FROM sys.indexes
-                           WHERE object_id = OBJECT_ID(N'dbo.Records') AND name = N'IX_Records_DisciplineId_Category')
-                EXEC(N'CREATE UNIQUE INDEX IX_Records_DisciplineId_Category
-                       ON dbo.Records(DisciplineId, Category) WHERE [Current] = 1');
+            IF EXISTS (SELECT 1 FROM sys.indexes
+                       WHERE object_id = OBJECT_ID(N'dbo.Records') AND name = N'IX_Records_DisciplineId_Category')
+                DROP INDEX IX_Records_DisciplineId_Category ON dbo.Records;
+            """);
+
+        // Однократно распределяем старые рекорды по соревнованиям, сохраняя исходные результаты.
+        var upgrade = await db.Database.SqlQueryRaw<int>(
+            "SELECT CASE WHEN COL_LENGTH(N'dbo.Records', N'CompetitionId') IS NULL THEN 1 ELSE 0 END AS [Value]")
+            .SingleAsync();
+        if (upgrade == 1)
+        {
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.Records ADD CompetitionId int NULL");
+            await db.Database.ExecuteSqlRawAsync("""
+                UPDATE r SET CompetitionId = s.CompetitionId
+                FROM dbo.Records r JOIN dbo.Results s ON s.Id = r.SportResultId
+                """);
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.Records ALTER COLUMN CompetitionId int NOT NULL");
+            var groups = await db.Results.Select(x => new { x.CompetitionId, x.DisciplineId, x.Category })
+                .Distinct().ToListAsync();
+            foreach (var group in groups)
+                await RecordHistory.RebuildAsync(db, group.CompetitionId, group.DisciplineId, group.Category);
+        }
+        await db.Database.ExecuteSqlRawAsync("""
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Records')
+                           AND name = N'IX_Records_CompetitionId_DisciplineId_Category')
+                CREATE UNIQUE INDEX IX_Records_CompetitionId_DisciplineId_Category
+                ON dbo.Records(CompetitionId, DisciplineId, Category) WHERE [Current] = 1;
             """);
         await transaction.CommitAsync();
     }

@@ -83,3 +83,7 @@ fieldset { min-width: 0; padding: .8rem; margin: 0 0 1rem; border: 1px solid var
 #number-result[hidden] { display: none; }
 .delete-button { background: #a3312c; }
 .delete-button:hover:not(:disabled) { background: #812522; }
+
+.race-heading { background: #15382f; color: white; font-size: 1.05rem; }
+.race-heading small { display: block; margin-top: .2rem; color: #d3ebe1; font-weight: 400; }
+tbody + tbody .race-heading { border-top: .8rem solid #f2f6f4; }

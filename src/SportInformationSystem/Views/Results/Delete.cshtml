@@ -3,7 +3,7 @@
 <div class="page-heading"><h1>Удалить результат?</h1></div>
 <form class="panel form-panel" asp-action="Delete" asp-route-id="@Model.Id" method="post">
     <p>@Model.AthleteName · @Model.DisciplineName · @Model.CompetitionName · @ResultValue.Format(Model.Value, Model.Unit)</p>
-    <p>Результат будет удалён. Рекорды дисциплины в этом зачёте будут пересчитаны.</p>
+    <p>Результат будет удалён. Места и рекорды будут пересчитаны в рамках этого соревнования, дисциплины и зачёта.</p>
     <div class="form-actions">
         <button class="delete-button" type="submit">Удалить результат</button>
         <a asp-action="Index">Отмена</a>

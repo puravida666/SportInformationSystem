@@ -88,8 +88,8 @@ internal sealed class CatalogRemoval
     // Удаляет зависимости в нужном порядке и восстанавливает действующие рекорды.
     public async Task DeleteAsync(CatalogDeletionCounts counts)
     {
-        var affectedCategories = counts.Records > 0
-            ? await records.Where(x => x.Current).Select(x => new { x.DisciplineId, x.Category }).Distinct().ToListAsync()
+        var affectedCategories = counts.Results > 0
+            ? await results.Select(x => new { x.CompetitionId, x.DisciplineId, x.Category }).Distinct().ToListAsync()
             : [];
 
         if (counts.Records > 0) await records.ExecuteDeleteAsync();
@@ -127,23 +127,7 @@ internal sealed class CatalogRemoval
                 break;
         }
 
-        foreach (var category in affectedCategories)
-        {
-            var best = await db.Results.Include(x => x.Record)
-                .Where(x => x.DisciplineId == category.DisciplineId && x.Category == category.Category)
-                .OrderBy(x => x.Discipline.LowerIsBetter ? x.Value : -x.Value).ThenBy(x => x.Id)
-                .FirstOrDefaultAsync();
-            if (best is null) continue;
-            if (best.Record is { } record)
-                record.Current = true;
-            else
-                db.Records.Add(new Record
-                {
-                    DisciplineId = category.DisciplineId, Category = category.Category,
-                    SportResultId = best.Id, RegisteredAt = DateTimeOffset.UtcNow
-                });
-        }
-
-        if (affectedCategories.Count > 0) await db.SaveChangesAsync();
+        foreach (var group in affectedCategories)
+            await RecordHistory.RebuildAsync(db, group.CompetitionId, group.DisciplineId, group.Category);
     }
 }

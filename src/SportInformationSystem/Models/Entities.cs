@@ -148,6 +148,7 @@ public sealed class SportResult
 
 public sealed class Record
 {
+    public int CompetitionId { get; set; }
     public int Id { get; set; }
     public int DisciplineId { get; set; }
     public Discipline Discipline { get; set; } = null!;

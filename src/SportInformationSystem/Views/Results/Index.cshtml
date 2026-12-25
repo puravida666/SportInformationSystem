@@ -54,21 +54,30 @@
 else
 {
     <div class="table-wrap">
-        <table><thead><tr><th>Дата</th><th>Спортсмен</th><th>Команда</th><th>Дисциплина</th><th>Зачёт</th><th>Соревнование</th><th>Результат</th><th>Статус</th>@if (Model.ManageableIds.Count > 0) { <th>Действия</th> }</tr></thead>
-        <tbody>
-        @foreach (var row in Model.Rows)
+        <table>
+        @foreach (var group in Model.Rows.GroupBy(x => new { x.Result.CompetitionId, x.Result.DisciplineId, x.Result.Category }))
         {
-            <tr>
-                <td>@row.Date.ToString("dd.MM.yyyy")</td><td>@row.AthleteName</td>
+            var first = group.First().Result;
+            <tbody>
+            <tr><th class="race-heading" colspan="@(Model.ManageableIds.Count > 0 ? 6 : 5)" scope="rowgroup">
+                @first.CompetitionName · @first.Date.ToString("dd.MM.yyyy") · @first.Venue
+                <small>@first.SportName · @first.DisciplineName · @first.Category.Label()</small>
+            </th></tr>
+            <tr><th>Место</th><th>Спортсмен</th><th>Команда</th><th>Результат</th><th>Статус</th>
+                @if (Model.ManageableIds.Count > 0) { <th>Действия</th> }
+            </tr>
+            @foreach (var entry in group)
+            {
+                var row = entry.Result;
+                <tr>
+                <td><strong class="@(entry.Place == 1 ? "status positive" : "")">@entry.Place</strong></td>
+                <td>@row.AthleteName</td>
                 <td>@row.TeamName
                     @if (row.CountryName != row.TeamName)
                     {
                         <small>@row.CountryName</small>
                     }
                 </td>
-                <td>@row.DisciplineName <small>@row.SportName</small></td>
-                <td>@row.Category.Label()</td>
-                <td>@row.CompetitionName <small>@row.Venue</small></td>
                 <td class="numeric">@ResultValue.Format(row.Value, row.Unit)</td>
                 <td><span class="status @(row.Record?.Current == true ? "positive" : "")">@row.Status</span></td>
                 @if (Model.ManageableIds.Count > 0)
@@ -83,8 +92,10 @@ else
                         }
                     </td>
                 }
-            </tr>
+                </tr>
+            }
+            </tbody>
         }
-        </tbody></table>
+        </table>
     </div>
 }

@@ -27,15 +27,20 @@ public sealed class ResultsController(SportDb db) : Controller
         if (filter.To is { } to) results = results.Where(x => x.Date <= to);
         if (filter.From > filter.To)
             ModelState.AddModelError(nameof(filter.To), "Конец периода должен быть не раньше начала.");
+        // Место зависит от всех участников старта, даже если фильтр оставил одну фамилию.
         var rows = ModelState.IsValid
-            ? await results.Include(x => x.Record).OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).ToListAsync()
+            ? await results.Include(x => x.Record)
+                .OrderByDescending(x => x.Competition.Date).ThenBy(x => x.CompetitionId)
+                .ThenBy(x => x.DisciplineId).ThenBy(x => x.Category)
+                .ThenBy(x => x.Discipline.LowerIsBetter ? x.Value : -x.Value).ThenBy(x => x.Id)
+                .Select(x => new RankedResult(x, 1 + db.Results.Count(other =>
+                    other.CompetitionId == x.CompetitionId && other.DisciplineId == x.DisciplineId
+                    && other.Category == x.Category
+                    && (x.Discipline.LowerIsBetter ? other.Value < x.Value : other.Value > x.Value))))
+                .ToListAsync()
             : [];
 
-        IReadOnlySet<int> manageableIds = User.IsInRole(Workspace.Admin)
-            ? rows.Select(x => x.Id).ToHashSet()
-            : User.IsInRole(Workspace.Coach)
-                ? (await ManagedResults().Select(x => x.Id).ToListAsync()).ToHashSet()
-                : new HashSet<int>();
+        var manageableIds = await ManageableIds(rows.Select(x => x.Result.Id));
         return View(new ResultsPage(filter, rows,
             await db.Sports.AsNoTracking().OrderBy(x => x.Name).ToListAsync(),
             await Disciplines().ToListAsync(), manageableIds));
@@ -49,9 +54,21 @@ public sealed class ResultsController(SportDb db) : Controller
         if (currentOnly) query = query.Where(x => x.Current);
         if (disciplineId > 0) query = query.Where(x => x.DisciplineId == disciplineId);
         if (category is not null) query = query.Where(x => x.Category == category);
-        return View(new RecordsPage(currentOnly,
-            await query.OrderByDescending(x => x.RegisteredAt).ThenByDescending(x => x.Id).ToListAsync(),
-            await Disciplines().ToListAsync(), disciplineId, category));
+        var rows = await query.OrderByDescending(x => x.SportResult.Competition.Date)
+            .ThenBy(x => x.CompetitionId).ThenBy(x => x.DisciplineId).ThenBy(x => x.Category)
+            .ThenByDescending(x => x.Current).ThenByDescending(x => x.SportResultId).ToListAsync();
+        return View(new RecordsPage(currentOnly, rows, await Disciplines().ToListAsync(), disciplineId,
+            category, await ManageableIds(rows.Select(x => x.SportResultId))));
+    }
+
+    // Показывает действия только для тех выступлений, которые сотрудник вправе менять.
+    private async Task<HashSet<int>> ManageableIds(IEnumerable<int> resultIds)
+    {
+        if (User.IsInRole(Workspace.Admin)) return resultIds.ToHashSet();
+        if (!User.IsInRole(Workspace.Coach)) return [];
+        var ids = resultIds.ToArray();
+        if (ids.Length == 0) return [];
+        return (await ManagedResults().Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToListAsync()).ToHashSet();
     }
 
     // Открывает форму нового результата.
@@ -117,7 +134,7 @@ public sealed class ResultsController(SportDb db) : Controller
         if (result.Record is { } record) db.Records.Remove(record);
         db.Results.Remove(result);
         await db.SaveChangesAsync();
-        await RebuildRecords(result.DisciplineId, result.Category);
+        await RecordHistory.RebuildAsync(db, result.CompetitionId, result.DisciplineId, result.Category);
         await transaction.CommitAsync();
         TempData["Notice"] = "Результат удалён.";
         return RedirectToAction(nameof(Index));
@@ -172,6 +189,7 @@ public sealed class ResultsController(SportDb db) : Controller
         if (!ModelState.IsValid)
             return View("Create", await Editor(input, id));
 
+        var oldCompetition = stored?.CompetitionId;
         var oldDiscipline = stored?.DisciplineId;
         var oldCategory = stored?.Category;
         var result = stored ?? new SportResult();
@@ -196,12 +214,14 @@ public sealed class ResultsController(SportDb db) : Controller
         // При переносе результата пересчитываем и старый, и новый зачёт.
         if (stored is not null)
         {
-            if (oldDiscipline != result.DisciplineId || oldCategory != result.Category)
+            var moved = oldCompetition != competition.Id || oldDiscipline != result.DisciplineId
+                || oldCategory != result.Category;
+            if (moved)
                 await db.Records.Where(x => x.SportResultId == result.Id).ExecuteDeleteAsync();
             await db.SaveChangesAsync();
-            if (oldDiscipline != result.DisciplineId || oldCategory != result.Category)
-                await RebuildRecords(oldDiscipline!.Value, oldCategory!.Value);
-            await RebuildRecords(result.DisciplineId, result.Category);
+            if (moved)
+                await RecordHistory.RebuildAsync(db, oldCompetition!.Value, oldDiscipline!.Value, oldCategory!.Value);
+            await RecordHistory.RebuildAsync(db, result.CompetitionId, result.DisciplineId, result.Category);
             await transaction.CommitAsync();
             TempData["Notice"] = "Результат изменён.";
             return RedirectToAction(nameof(Index));
@@ -213,8 +233,12 @@ public sealed class ResultsController(SportDb db) : Controller
             result.CoachId = coach.Id;
             result.CoachName = coach.FullName;
         }
+        // Новый старт получает идентификатор после сохранения в текущей транзакции.
+        db.Results.Add(result);
+        await db.SaveChangesAsync();
         var previous = await db.Records.Include(x => x.SportResult)
-            .SingleOrDefaultAsync(x => x.DisciplineId == discipline.Id && x.Category == input.Category && x.Current);
+            .SingleOrDefaultAsync(x => x.CompetitionId == competition.Id && x.DisciplineId == discipline.Id
+                    && x.Category == input.Category && x.Current);
         // Равенство сохраняет прежний рекорд. Направление сравнения задаёт дисциплина.
         var isRecord = previous is null || (discipline.LowerIsBetter ? value < previous.Value : value > previous.Value);
         if (isRecord && previous is not null)
@@ -223,11 +247,10 @@ public sealed class ResultsController(SportDb db) : Controller
             await db.SaveChangesAsync();
         }
 
-        db.Results.Add(result);
         if (isRecord)
             db.Records.Add(new Record
             {
-                DisciplineId = discipline.Id, SportResult = result, Category = input.Category, RegisteredAt = DateTimeOffset.UtcNow
+                CompetitionId = result.CompetitionId, DisciplineId = discipline.Id, SportResult = result, Category = input.Category, RegisteredAt = DateTimeOffset.UtcNow
             });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -264,48 +287,6 @@ public sealed class ResultsController(SportDb db) : Controller
         var teams = CoachTeams();
         return db.Results.Where(result => result.Athlete.Active && teams.Contains(result.Team)
             && result.Athlete.Teams.Contains(result.Team));
-    }
-
-    // В порядке добавления находит каждое строгое улучшение и отмечает действующий рекорд.
-    private async Task RebuildRecords(int disciplineId, CompetitionCategory category)
-    {
-        var records = db.Records.Where(x => x.DisciplineId == disciplineId && x.Category == category);
-        await records.Where(x => x.Current).ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Current, false));
-
-        var existing = await records.AsNoTracking().ToDictionaryAsync(x => x.SportResultId);
-        var lowerIsBetter = await db.Disciplines.Where(x => x.Id == disciplineId)
-            .Select(x => x.LowerIsBetter).SingleAsync();
-        var candidates = await db.Results.AsNoTracking()
-            .Where(x => x.DisciplineId == disciplineId && x.Category == category).OrderBy(x => x.Id)
-            .Select(x => new { x.Id, x.Value }).ToListAsync();
-
-        decimal? best = null;
-        int? leader = null;
-        foreach (var candidate in candidates)
-        {
-            if (best is not null && (lowerIsBetter ? candidate.Value >= best : candidate.Value <= best))
-                continue;
-
-            best = candidate.Value;
-            leader = candidate.Id;
-            if (!existing.Remove(candidate.Id))
-                db.Records.Add(new Record
-                {
-                    DisciplineId = disciplineId, Category = category, SportResultId = candidate.Id,
-                    Current = false, RegisteredAt = DateTimeOffset.UtcNow
-                });
-        }
-
-        if (existing.Count > 0)
-        {
-            var obsolete = existing.Values.Select(x => x.Id).ToArray();
-            await records.Where(x => obsolete.Contains(x.Id)).ExecuteDeleteAsync();
-        }
-
-        await db.SaveChangesAsync();
-        if (leader is { } resultId)
-            await records.Where(x => x.SportResultId == resultId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.Current, true));
     }
 
     // Выбирает активных спортсменов, состоящих хотя бы в одной доступной команде.

@@ -35,15 +35,30 @@
 else
 {
     <div class="table-wrap">
-    <table><thead><tr><th>Дата</th><th>Дисциплина</th><th>Зачёт</th><th>Спортсмен</th><th>Команда</th><th>Результат</th><th>Статус</th></tr></thead>
+    <table><thead><tr><th>Дата</th><th>Соревнование</th><th>Дисциплина</th><th>Зачёт</th><th>Спортсмен</th><th>Команда</th><th>Результат</th><th>Статус</th>
+        @if (Model.ManageableIds.Count > 0) { <th>Действия</th> }
+    </tr></thead>
     <tbody>
     @foreach (var record in Model.Rows)
     {
         <tr><td>@record.Date.ToString("dd.MM.yyyy")</td>
+            <td>@record.SportResult.CompetitionName <small>@record.SportResult.Venue</small></td>
             <td>@record.SportResult.DisciplineName <small>@record.SportResult.SportName</small></td>
             <td>@record.Category.Label()</td>
             <td>@record.SportResult.AthleteName</td><td>@record.SportResult.TeamName</td><td class="numeric">@ResultValue.Format(record.Value, record.SportResult.Unit)</td>
             <td><span class="status @(record.Current ? "positive" : "")">@(record.Current ? "Действующий" : "Побит")</span></td>
+            @if (Model.ManageableIds.Count > 0)
+            {
+                <td>
+                    @if (Model.ManageableIds.Contains(record.SportResultId))
+                    {
+                        <div class="row-actions">
+                            <a asp-action="Edit" asp-route-id="@record.SportResultId">Изменить</a>
+                            <a class="danger" asp-action="Delete" asp-route-id="@record.SportResultId">Удалить</a>
+                        </div>
+                    }
+                </td>
+            }
         </tr>
     }
     </tbody></table>

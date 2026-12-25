@@ -54,7 +54,9 @@ public sealed class ResultFilter
     public int DisciplineId { get; set; }
 }
 
-public sealed record ResultsPage(ResultFilter Filter, IReadOnlyList<SportResult> Rows,
+public sealed record RankedResult(SportResult Result, int Place);
+
+public sealed record ResultsPage(ResultFilter Filter, IReadOnlyList<RankedResult> Rows,
     IReadOnlyList<Sport> Sports, IReadOnlyList<Discipline> Disciplines, IReadOnlySet<int> ManageableIds);
 
 public sealed record ResultEditor(ResultInput Input, IReadOnlyList<Athlete> Athletes,
@@ -62,4 +64,5 @@ public sealed record ResultEditor(ResultInput Input, IReadOnlyList<Athlete> Athl
     IReadOnlyList<Team> Teams, int? ResultId);
 
 public sealed record RecordsPage(bool CurrentOnly, IReadOnlyList<Record> Rows,
-    IReadOnlyList<Discipline> Disciplines, int DisciplineId, CompetitionCategory? Category);
+    IReadOnlyList<Discipline> Disciplines, int DisciplineId, CompetitionCategory? Category,
+    IReadOnlySet<int> ManageableIds);
