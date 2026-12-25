@@ -6,7 +6,7 @@ namespace SportInformationSystem.Data;
 // Все вызовы выполняются внутри транзакции записи, включая первый пересчёт старой базы.
 internal static class RecordHistory
 {
-    // В порядке добавления находит каждое строгое улучшение и отмечает действующий рекорд.
+    // Заново определяет, кто устанавливал рекорды в зачёте и чей рекорд действует сейчас.
     public static async Task RebuildAsync(SportDb db, int competitionId, int disciplineId, CompetitionCategory category)
     {
         var records = db.Records.Where(x => x.CompetitionId == competitionId && x.DisciplineId == disciplineId && x.Category == category);
