@@ -10,7 +10,7 @@ namespace SportInformationSystem.Controllers;
 // Конструктор получает контекст базы для проверки состава команд, сохранения результатов и пересчёта рекордов.
 public sealed class ResultsController(SportDb db) : Controller
 {
-    // Фильтрует выступления по спортсмену, виду спорта, дисциплине, зачёту и датам, затем определяет доступные действия.
+    // Фильтрует результаты, рассчитывает места по соревнованию, дисциплине и категории, выводит лучшие результаты первыми в каждом зачёте и определяет доступные действия.
     public async Task<IActionResult> Index(ResultFilter filter)
     {
         var results = db.Results.AsNoTracking();
@@ -140,7 +140,7 @@ public sealed class ResultsController(SportDb db) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // Проверяет права, спортсмена, дисциплину, команду и значение. Сохраняет выступление и обновляет рекорды зачёта.
+    // Проверяет данные и права, сохраняет результат и обновляет рекорды. При переносе результата пересчитывает рекорды в прежнем и новом зачётах.
     private async Task<IActionResult> Save(ResultInput input, int? id)
     {
         await using var transaction = await db.BeginWriteAsync();
